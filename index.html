@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ERLuck Clothing — Made to measure in Addis Ababa</title>
+  <meta name="description" content="Habesha dresses, matching family sets, suits and everyday clothes, made to measure in Addis Ababa.">
+  <meta name="theme-color" content="#4a1520">
+  <!-- Preview only: keep search engines away until ERLuck approves the site. -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500&family=Noto+Sans+Ethiopic:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header" id="top">
+    <div class="wrap header__in">
+      <a href="#top" class="logo" aria-label="ERLuck Clothing home">
+        <span class="logo__main">ER LUCK</span><span class="logo__sub">CLOTHING</span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#collection" data-i18n="nav.collection"></a>
+        <a href="#offers" data-i18n="nav.offers"></a>
+        <a href="#design" data-i18n="nav.custom"></a>
+        <a href="#fabrics" data-i18n="nav.fabrics"></a>
+        <a href="#about" data-i18n="nav.about"></a>
+        <a href="#contact" data-i18n="nav.contact"></a>
+      </nav>
+      <div class="header__actions">
+        <button class="lang" id="lang" type="button" aria-label="Change language">አማ</button>
+        <a href="#design" class="btn btn--small" data-i18n="cta.order"></a>
+        <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero__in">
+        <div class="hero__text reveal">
+          <p class="eyebrow" data-i18n="hero.eyebrow"></p>
+          <h1 data-i18n-html="hero.title"></h1>
+          <p class="lead" data-i18n="hero.text"></p>
+          <div class="hero__cta">
+            <a href="#collection" class="btn" data-i18n="hero.explore"></a>
+            <a href="#design" class="btn btn--ghost" data-i18n="hero.design"></a>
+          </div>
+          <ul class="hero__badges">
+            <li data-i18n="hero.b1"></li><li data-i18n="hero.b2"></li><li data-i18n="hero.b3"></li>
+          </ul>
+        </div>
+        <div class="hero__art reveal">
+          <div class="arch arch--big" id="heroArt"></div>
+          <div class="arch arch--small" id="heroArt2"></div>
+          <div class="hero__ring"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="offers" id="offers"></section>
+
+    <section class="section" id="collection">
+      <div class="wrap">
+        <div class="head reveal">
+          <p class="eyebrow" data-i18n="col.eyebrow"></p>
+          <h2 data-i18n="col.title"></h2>
+          <p class="lead" data-i18n="col.text"></p>
+        </div>
+        <div class="chips" id="chips" role="tablist"></div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <section class="section section--tint" id="process">
+      <div class="wrap">
+        <div class="head reveal">
+          <p class="eyebrow" data-i18n="p.eyebrow"></p>
+          <h2 data-i18n="p.title"></h2>
+        </div>
+        <ol class="steps">
+          <li class="reveal"><span>01</span><h3 data-i18n="p.1t"></h3><p data-i18n="p.1"></p></li>
+          <li class="reveal"><span>02</span><h3 data-i18n="p.2t"></h3><p data-i18n="p.2"></p></li>
+          <li class="reveal"><span>03</span><h3 data-i18n="p.3t"></h3><p data-i18n="p.3"></p></li>
+          <li class="reveal"><span>04</span><h3 data-i18n="p.4t"></h3><p data-i18n="p.4"></p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="design">
+      <div class="wrap">
+        <div class="head reveal">
+          <p class="eyebrow" data-i18n="b.eyebrow"></p>
+          <h2 data-i18n="b.title"></h2>
+          <p class="lead" data-i18n="b.text"></p>
+        </div>
+        <div class="builder">
+          <form class="builder__form" id="orderForm" novalidate>
+            <fieldset>
+              <legend><span>1</span><b data-i18n="b.s1"></b></legend>
+              <div class="chips chips--small" id="bCats"></div>
+              <div class="styles" id="bStyles"></div>
+            </fieldset>
+            <fieldset>
+              <legend><span>2</span><b data-i18n="b.s2c"></b></legend>
+              <div class="opts" id="bOpts"></div>
+            </fieldset>
+            <fieldset>
+              <legend><span>3</span><b data-i18n="b.s2"></b></legend>
+              <div class="fabric-pick" id="bFabrics"></div>
+            </fieldset>
+            <fieldset>
+              <legend><span>4</span><b data-i18n="b.s3"></b></legend>
+              <div class="swatches" id="bColours"></div>
+              <p class="opt__label" data-i18n="b.trims"></p>
+              <div class="trims" id="bTrims"></div>
+            </fieldset>
+            <fieldset>
+              <legend><span>5</span><b data-i18n="b.s4"></b></legend>
+              <div class="sizes" id="bSizes"></div>
+              <div class="measures" id="bMeasures" hidden>
+                <label><span data-i18n="m.bust"></span><input type="number" min="0" inputmode="numeric" name="bust" placeholder="cm"></label>
+                <label><span data-i18n="m.waist"></span><input type="number" min="0" inputmode="numeric" name="waist" placeholder="cm"></label>
+                <label><span data-i18n="m.hips"></span><input type="number" min="0" inputmode="numeric" name="hips" placeholder="cm"></label>
+                <label><span data-i18n="m.length"></span><input type="number" min="0" inputmode="numeric" name="length" placeholder="cm"></label>
+                <label><span data-i18n="m.height"></span><input type="number" min="0" inputmode="numeric" name="height" placeholder="cm"></label>
+              </div>
+              <p class="hint" data-i18n="b.measureNote"></p>
+            </fieldset>
+            <fieldset>
+              <legend><span>6</span><b data-i18n="b.s5"></b></legend>
+              <p class="idea"><span aria-hidden="true">✎</span><span data-i18n="b.ownIdea"></span></p>
+              <div class="fields">
+                <label><span data-i18n="f.name"></span><input name="name" autocomplete="name" required></label>
+                <label><span data-i18n="f.phone"></span><input name="phone" type="tel" autocomplete="tel" required></label>
+                <label><span data-i18n="f.date"></span><input name="date" type="date"></label>
+                <label><span data-i18n="f.qty"></span><input name="qty" type="number" min="1" value="1"></label>
+                <label class="full"><span data-i18n="f.notes"></span><textarea name="notes" rows="3"></textarea></label>
+              </div>
+            </fieldset>
+          </form>
+
+          <aside class="builder__preview">
+            <div class="sticky">
+              <div class="arch arch--preview" id="bArt"></div>
+              <h3 data-i18n="b.summary"></h3>
+              <dl class="summary" id="bSummary"></dl>
+              <p class="error" id="bError" hidden data-i18n="b.need"></p>
+              <div class="send">
+                <button class="btn btn--wa" type="button" id="sendWa" data-i18n="b.whatsapp"></button>
+                <button class="btn btn--ghost" type="button" id="sendTg" data-i18n="b.telegram"></button>
+                <button class="btn btn--ghost" type="button" id="sendCopy" data-i18n="b.copy"></button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tint" id="fabrics">
+      <div class="wrap">
+        <div class="head reveal">
+          <p class="eyebrow" data-i18n="fab.eyebrow"></p>
+          <h2 data-i18n="fab.title"></h2>
+          <p class="lead" data-i18n="fab.text"></p>
+        </div>
+        <div class="fabrics" id="fabricList"></div>
+      </div>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="wrap about__in">
+        <div class="about__art reveal"><div class="arch" id="aboutArt"></div></div>
+        <div class="reveal">
+          <p class="eyebrow" data-i18n="a.eyebrow"></p>
+          <h2 data-i18n="a.title"></h2>
+          <p class="lead" data-i18n="a.text1"></p>
+          <p class="lead" data-i18n="a.text2"></p>
+          <p class="signature">ERLuck</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact" id="contact">
+      <div class="wrap">
+        <div class="head head--light reveal">
+          <p class="eyebrow" data-i18n="c.eyebrow"></p>
+          <h2 data-i18n="c.title"></h2>
+          <p class="lead" data-i18n="c.text"></p>
+        </div>
+        <div class="contact__grid" id="contactGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__in">
+      <a href="#top" class="logo logo--light"><span class="logo__main">ER LUCK</span><span class="logo__sub">CLOTHING</span></a>
+      <p>© <span id="year"></span> ERLuck Clothing. <span data-i18n="footer.rights"></span></p>
+      <p class="footer__note" data-i18n="footer.sketch"></p>
+    </div>
+  </footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal__close" type="button" data-close aria-label="Close">×</button>
+      <div class="modal__art" id="modalArt"></div>
+      <div class="modal__body">
+        <p class="eyebrow" id="modalCat"></p>
+        <h3 id="modalTitle"></h3>
+        <p class="modal__price" id="modalPrice"></p>
+        <p id="modalText"></p>
+        <h4 data-i18n="modal.fabrics"></h4>
+        <ul class="tags" id="modalFabrics"></ul>
+        <button class="btn" type="button" id="modalOrder" data-i18n="modal.customise"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
