@@ -176,12 +176,14 @@ body.am .card__cat { letter-spacing: .05em; font-size: .82rem; }
 .measures, .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .9rem; margin-top: 1rem; }
 .fields { grid-template-columns: 1fr 1fr; }
 .fields .full { grid-column: 1 / -1; }
+.phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: .9rem; }
+.phone select { padding-inline: .7em .3em; text-overflow: ellipsis; }
 .measures label, .fields label { display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; color: var(--muted); letter-spacing: .03em; }
-input:not([type=checkbox]), textarea {
+input:not([type=checkbox]), textarea, select {
   font: inherit; font-size: .98rem; color: var(--ink); background: #fff; border: 1px solid var(--line);
   border-radius: 12px; padding: .8em 1em; transition: border-color .2s, box-shadow .2s; width: 100%;
 }
-input:focus, textarea:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 146, 90, .18); }
+input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 146, 90, .18); }
 .hint { font-size: .82rem; color: var(--muted); margin: .9rem 0 0; }
 .sticky { position: sticky; top: 100px; background: #fff; border-radius: calc(var(--radius) + 6px); padding: 1.4rem; box-shadow: var(--shadow); }
 .arch--preview { position: relative; aspect-ratio: 3 / 4; width: min(100%, 315px, 34.5vh); margin: 0 auto 1.4rem; box-shadow: none; border-radius: var(--radius); }
@@ -190,6 +192,9 @@ input:focus, textarea:focus { outline: 0; border-color: var(--gold); box-shadow:
 .summary dt { color: var(--muted); }
 .summary dd { margin: 0; overflow-wrap: anywhere; }
 .send { display: grid; gap: .6rem; }
+.tghelp { margin-top: 1rem; padding: 1rem 1.1rem; border-radius: 14px; background: var(--gold-soft); font-size: .88rem; }
+.tghelp p { margin: 0 0 .5rem; }
+.tghelp p:last-child { margin: .7rem 0 0; }
 .error { color: #a3242f; font-size: .88rem; margin: 0 0 .8rem; }
 
 /* ---------- fabrics ---------- */

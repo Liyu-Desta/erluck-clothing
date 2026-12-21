@@ -1,5 +1,5 @@
 import { STRINGS } from './i18n.js';
-import { CONTACT, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
+import { CONTACT, COUNTRIES, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
 import { makePad, strokesCanvas, toPng } from './pencil.js';
 import { recoloured } from './recolour.js';
 
@@ -240,6 +240,57 @@ function formData() {
   return Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v).trim()]));
 }
 
+// ---------- phone number ----------
+const country = () => COUNTRIES.find((c) => c[0] === $('#country').value) || COUNTRIES[0];
+
+function renderCountries() {
+  const now = $('#country').value || COUNTRIES[0][0];
+  let names;
+  try { names = new Intl.DisplayNames([lang, 'en'], { type: 'region' }); } catch { /* old browser: the short country name is shown */ }
+  $('#country').innerHTML = COUNTRIES.map(([id, code]) =>
+    `<option value="${id}">${esc(id === 'other' ? t('f.other') : `+${code} ${names ? names.of(id) : id}`)}</option>`).join('');
+  $('#country').value = now;
+  phoneHint();
+}
+
+function phoneHint() {
+  const [id] = country();
+  $('#phone').placeholder = id === 'ET' ? '0912345678' : id === 'other' ? t('f.withCode') : '';
+}
+
+// Keeps only the digits, and not more than the country allows. A pasted "+1 202…" also chooses the country.
+function cleanPhone() {
+  const el = $('#phone'), intl = el.value.trim().match(/^(?:\+|00)([\d\s().-]*)$/);
+  let digits = el.value.replace(/\D/g, '');
+  if (intl) {
+    digits = intl[1].replace(/\D/g, '');
+    if (digits.length >= 7) {
+      const found = digits.startsWith(country()[1]) && country()[1] ? country() : COUNTRIES.find((c) => c[1] && digits.startsWith(c[1]));
+      $('#country').value = found ? found[0] : 'other';
+      if (found) digits = digits.slice(found[1].length);
+      phoneHint();
+    } else { el.value = el.value.trim().slice(0, 2) === '00' ? '00' + digits : '+' + digits; return; } // still writing the code
+  }
+  if (country()[0] === 'ET' && digits.length > 9 && digits.startsWith('251')) digits = digits.slice(3); // the code without a +
+  digits = digits.slice(0, maxDigits(digits));
+  if (el.value !== digits) el.value = digits;
+}
+
+// An Ethiopian number has 10 digits with the first 0, or 9 without it.
+const maxDigits = (digits) => (country()[0] === 'ET' && digits && digits[0] !== '0' ? 9 : country()[3]);
+
+function phoneOk() {
+  const n = $('#phone').value;
+  if (!/^\d+$/.test(n)) return false;
+  return country()[0] === 'ET' ? /^(0[1-9]\d{8}|[1-9]\d{8})$/.test(n) : n.length >= country()[2] && n.length <= country()[3];
+}
+
+// The full number for the order, such as +251912345678. Italy keeps its first 0.
+function fullPhone() {
+  const [id, code] = country(), n = $('#phone').value;
+  return !n ? '' : `+${code}${id === 'IT' || id === 'other' ? n : n.replace(/^0/, '')}`;
+}
+
 function orderLines() {
   const d = design(), f = formData(), o = offerFor(d);
   const colour = COLOURS.find((x) => x.id === state.colour);
@@ -260,12 +311,13 @@ function orderLines() {
     f.qty && f.qty !== '1' && [t('msg.qty'), f.qty],
     f.date && [t('msg.date'), f.date],
     f.name && [t('msg.name'), f.name],
-    f.phone && [t('msg.phone'), f.phone],
+    f.phone && [t('msg.phone'), fullPhone()],
     f.notes && [t('msg.notes'), f.notes],
   ].filter(Boolean);
 }
 
 function renderPreview() {
+  $('#tgHelp').hidden = true; // its link holds the order as it was when it was sent
   $('#bArt').innerHTML = baseHtml();
   if (state.strokes.length) { const c = strokesCanvas(state.strokes); c.className = 'ink'; $('#bArt').append(c); }
   const colour = COLOURS.find((x) => x.id === state.colour), trim = TRIMS.find((x) => x.id === state.trim);
@@ -286,9 +338,9 @@ function message() {
 
 function valid() {
   const f = formData();
-  const ok = f.name && f.phone;
+  const ok = f.name && f.phone && phoneOk();
   const empty = ok && design() === BLANK && !state.strokes.length && !f.notes;
-  $('#bError').textContent = t(empty ? 'b.needIdea' : 'b.need');
+  $('#bError').textContent = t(empty ? 'b.needIdea' : f.name && f.phone ? (country()[0] === 'ET' ? 'b.badPhoneEt' : 'b.badPhone') : 'b.need');
   $('#bError').hidden = !!ok && !empty;
   if (empty) { $('#drawOpen').focus(); return false; }
   if (!ok) $('#orderForm [name=' + (f.name ? 'phone' : 'name') + ']').focus();
@@ -428,7 +480,11 @@ document.addEventListener('click', async (e) => {
   else if (b.id === 'sendTg') {
     if (!valid()) return;
     copy(message()); toast(t(state.strokes.length ? 'toast.attach' : 'toast.copied'));
-    window.open(`https://t.me/${CONTACT.telegram}?text=${encodeURIComponent(message())}`, '_blank', 'noopener');
+    const chat = `${CONTACT.telegram}&text=${encodeURIComponent(message())}`;
+    // For clients without the Telegram app: the same chat in Telegram's website.
+    $('#tgWeb').href = `https://web.telegram.org/a/#?tgaddr=${encodeURIComponent('tg://resolve?domain=' + chat)}`;
+    $('#tgHelp').hidden = false;
+    window.open(`https://t.me/${chat.replace('&', '?')}`, '_blank', 'noopener');
   }
   else if (b.id === 'sendCopy') {
     if (!valid()) return;
@@ -444,7 +500,11 @@ document.addEventListener('click', async (e) => {
   if (b.closest('#nav')) { document.body.classList.remove('menu-open'); $('#burger').setAttribute('aria-expanded', false); }
 });
 
-$('#orderForm').addEventListener('input', renderPreview);
+$('#orderForm').addEventListener('input', (e) => {
+  if (e.target.id === 'phone') cleanPhone();
+  if (e.target.id === 'country') { phoneHint(); cleanPhone(); }
+  renderPreview();
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!$('#pad').hidden) closePad(false); else if (!$('#modal').hidden) closeModal();
@@ -454,7 +514,7 @@ $('#padInks').addEventListener('change', (e) => { if (e.target.id === 'padOwn') 
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 10), { passive: true });
 
 function renderAll() {
-  applyText(); renderOffers(); renderChips(); renderGrid(); renderLooks(); renderFabrics(); renderContact(); renderBuilder();
+  applyText(); renderCountries(); renderOffers(); renderChips(); renderGrid(); renderLooks(); renderFabrics(); renderContact(); renderBuilder();
   observe();
 }
 

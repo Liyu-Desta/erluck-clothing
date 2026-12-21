@@ -172,7 +172,10 @@
               <p class="idea"><span aria-hidden="true">✎</span><span data-i18n="b.ownIdea"></span></p>
               <div class="fields">
                 <label><span data-i18n="f.name"></span><input name="name" autocomplete="name" required></label>
-                <label><span data-i18n="f.phone"></span><input name="phone" type="tel" autocomplete="tel" required></label>
+                <div class="phone full">
+                  <label><span data-i18n="f.country"></span><select name="country" id="country" autocomplete="off"></select></label>
+                  <label><span data-i18n="f.phone"></span><input name="phone" id="phone" type="tel" inputmode="numeric" autocomplete="tel" required></label>
+                </div>
                 <label><span data-i18n="f.date"></span><input name="date" type="date"></label>
                 <label><span data-i18n="f.qty"></span><input name="qty" type="number" min="1" value="1"></label>
                 <label class="full"><span data-i18n="f.notes"></span><textarea name="notes" rows="3"></textarea></label>
@@ -195,6 +198,12 @@
                 <button class="btn btn--wa" type="button" id="sendWa" data-i18n="b.whatsapp"></button>
                 <button class="btn" type="button" id="sendTg" data-i18n="b.telegram"></button>
                 <button class="btn btn--ghost" type="button" id="sendCopy" data-i18n="b.copy"></button>
+              </div>
+              <div class="tghelp" id="tgHelp" role="status" hidden>
+                <p data-i18n="tg.next"></p>
+                <p><b data-i18n="tg.stuck"></b></p>
+                <a class="btn btn--small" id="tgWeb" target="_blank" rel="noopener" data-i18n="tg.web"></a>
+                <p data-i18n="tg.paste"></p>
               </div>
             </div>
           </aside>

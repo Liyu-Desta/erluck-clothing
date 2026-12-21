@@ -10,6 +10,18 @@ export const CONTACT = {
   hours: null, // e.g. { en: 'Mon – Sat, 9:00 – 18:00', am: '...' }
 };
 
+// Countries for the client's phone number: [country, code, fewest digits, most digits] without the code.
+// Ethiopia is first, so it is the default.
+export const COUNTRIES = [
+  ['ET', '251', 9, 10],
+  ['US', '1', 10, 10], ['CA', '1', 10, 10], ['GB', '44', 9, 11], ['DE', '49', 6, 13], ['SE', '46', 7, 11], ['NO', '47', 8, 8],
+  ['IT', '39', 6, 12], ['NL', '31', 9, 10], ['FR', '33', 9, 10], ['CH', '41', 9, 10],
+  ['AE', '971', 8, 10], ['SA', '966', 8, 10], ['QA', '974', 7, 8], ['KW', '965', 7, 8], ['BH', '973', 8, 8], ['LB', '961', 7, 8], ['IL', '972', 8, 10],
+  ['KE', '254', 9, 10], ['DJ', '253', 8, 8], ['ER', '291', 7, 8], ['SO', '252', 7, 10], ['SD', '249', 9, 10], ['SS', '211', 9, 10],
+  ['UG', '256', 9, 10], ['ZA', '27', 9, 10], ['AU', '61', 9, 10],
+  ['other', '', 8, 15], // any other country: the client writes the code too
+];
+
 export const CATEGORIES = ['cultural', 'dresses', 'family', 'suits', 'shirts', 'trousers', 'kids', 'holiday', 'christmas'];
 
 // Ethiopian Christmas (Genna) is on 7 January.
