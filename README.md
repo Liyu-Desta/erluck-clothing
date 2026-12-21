@@ -47,8 +47,10 @@ Interface text in both languages is in [`js/i18n.js`](js/i18n.js).
 index.html            page structure
 css/style.css         design
 js/app.js             behaviour: filters, design tool, order message, language
-js/pencil.js          the drawing tool
+js/pencil.js          the design pad: pencil, shapes, tilet, scissors
 js/recolour.js        shows a picture in another colour, using images/masks
+js/shapes.js          the ready clothing shapes for the design pad
+js/tilet.js           the tilet patterns (EXAMPLE list until ERLuck confirms it)
 js/data.js            shop content
 js/i18n.js            English and Amharic text
 images/               pictures and favicon

@@ -68,6 +68,9 @@ export const TRIMS = [
   { id: 'blue', colours: ['#2c4a7a', '#d3b06a', '#fbf7ef'], name: { en: 'Blue & gold', am: 'ሰማያዊ እና ወርቃማ' } },
   { id: 'mint', colours: ['#7fbfa8', '#ffffff', '#3f8a72'], name: { en: 'Mint', am: 'ሚንት' } },
   { id: 'silver', colours: ['#8a8f98', '#e6e8eb', '#3b3c42'], name: { en: 'Silver', am: 'ብር' } },
+  { id: 'teal', colours: ['#146b70', '#d3b06a', '#b3202c'], name: { en: 'Teal, gold & red', am: 'ቱርኩዊዝ፣ ወርቃማ እና ቀይ' } },
+  { id: 'blackgold', colours: ['#1f1a1a', '#c9a24a', '#f3e3bd'], name: { en: 'Black & gold', am: 'ጥቁር እና ወርቃማ' } },
+  { id: 'bright', colours: ['#4b2a86', '#e0a21b', '#d3267a'], name: { en: 'Purple, gold & pink', am: 'ሐምራዊ፣ ወርቃማ እና ሮዝ' } },
 ];
 
 export const COLOURS = [

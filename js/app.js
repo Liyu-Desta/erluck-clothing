@@ -1,6 +1,8 @@
 import { STRINGS } from './i18n.js';
 import { CONTACT, COUNTRIES, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
-import { makePad, strokesCanvas, toPng } from './pencil.js';
+import { makePad, itemsCanvas, withStamp, wallOf, toPng } from './pencil.js';
+import { SHAPES, shapeOf, drawShape } from './shapes.js';
+import { TILETS, tiletOf, tiletPiece } from './tilet.js';
 import { recoloured } from './recolour.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -77,6 +79,7 @@ function applyText() {
   document.documentElement.lang = lang === 'am' ? 'am' : 'en';
   document.body.classList.toggle('am', lang === 'am');
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.title = t(el.dataset.i18nLabel); el.setAttribute('aria-label', el.title); });
   document.querySelectorAll('[data-i18n-html]').forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
   $('#lang').textContent = lang === 'en' ? 'አማ' : 'EN';
 }
@@ -306,6 +309,7 @@ function orderLines() {
     state.opts && !isBlank() && [t(d.cat === 'family' && changes().length ? 'msg.changesDress' : 'msg.design'), changes().join(' · ') || t('b.asShown')],
     state.trim && [t('msg.trims'), L(TRIMS.find((x) => x.id === state.trim).name)],
     [t('msg.size'), size],
+    ...designLines(),
     state.strokes.length && [t('msg.drawing'), t(isBlank() ? 'msg.drawingBlank' : 'msg.drawingYes')],
     o && [t('msg.offer'), L(o.title)],
     f.qty && f.qty !== '1' && [t('msg.qty'), f.qty],
@@ -319,7 +323,7 @@ function orderLines() {
 function renderPreview() {
   $('#tgHelp').hidden = true; // its link holds the order as it was when it was sent
   $('#bArt').innerHTML = baseHtml();
-  if (state.strokes.length) { const c = strokesCanvas(state.strokes); c.className = 'ink'; $('#bArt').append(c); }
+  if (state.strokes.length) { const c = itemsCanvas(state.strokes, wall(renderPreview)); c.className = 'ink'; $('#bArt').append(c); }
   const colour = COLOURS.find((x) => x.id === state.colour), trim = TRIMS.find((x) => x.id === state.trim);
   const tags = isBlank() ? [] : [...changes().map(esc),
     ...(colour ? [`<i style="--sw:${colour.hex}"></i>${esc(L(colour.name))}`] : []),
@@ -383,30 +387,179 @@ function openModal(id) {
 }
 function closeModal() { $('#modal').hidden = true; document.body.style.overflow = ''; }
 
-// ---------- the pencil ----------
+// ---------- the design pad ----------
 const INKS = ['#1f1a1a', '#b3202c', '#c9962e', '#146b70', '#2746a0', '#2f6b4f', '#d46a92', '#6a3d8f', '#ffffff'];
 const INK_SIZES = [5, 11, 24];
-const tool = { colour: INKS[0], size: INK_SIZES[1], erase: false };
+// Colours for the ready shapes: the fabric colours and a few more.
+const CLOTHS = [...COLOURS,
+  { id: 'gold', hex: '#c9a24a', name: { en: 'Gold', am: 'ወርቃማ' } }, { id: 'red', hex: '#a3242f', name: { en: 'Red', am: 'ቀይ' } },
+  { id: 'teal', hex: '#146b70', name: { en: 'Teal', am: 'ቱርኩዊዝ' } }, { id: 'black', hex: '#1f1a1a', name: { en: 'Black', am: 'ጥቁር' } }];
+const TOOLS = [
+  ['pencil', '<path d="M4 20l1-4L16 5l3 3L8 19z"/>'],
+  ['shape', '<path d="M8 4L3 8l2 3 2-1v10h10V10l2 1 2-3-5-4a4 4 0 0 1-8 0z"/>'],
+  ['tilet', '<path d="M3 6h18M3 18h18M7.5 8.5L11 12l-3.5 3.5L4 12zM16.5 8.5L20 12l-3.5 3.5L13 12z"/>'],
+  ['cut', '<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.6L20 17M8.2 16.4L20 7"/>'],
+];
+const SPOTS = ['neck', 'chest', 'waist', 'cuffs', 'hem'];
+const tool = { mode: 'pencil', colour: INKS[0], size: INK_SIZES[1], erase: false, cloth: COLOURS[0].hex, tilet: TILETS[0].id, trim: TRIMS[0].id };
+let sliding = false;
 const pad = makePad($('#padInk'), tool, syncPad);
-let before = null; // how the drawing was when the pencil opened, for "Cancel"
+let before = null; // how the drawing was when the pad opened, for "Cancel"
+
+const threads = () => TRIMS.find((x) => x.id === tool.trim).colours;
+// The wall behind the dress, for the parts that are cut away.
+function wall(done) { return isBlank() ? null : wallOf(design().photo, done); }
+function padWall() { pad.wall = wall(padWall) || null; }
+
+function inkColour(c, again) {
+  if (tool.mode !== 'shape') { Object.assign(tool, { colour: c, erase: false }); return; }
+  tool.cloth = c;
+  if (pad.picked) pad.change({ colour: c }, again);
+}
+
+// Where a tilet goes. It follows the shapes the client has chosen. On a photo it is a first guess, ready to be moved.
+function spotFor(place, items) {
+  const find = (g) => { const s = items.filter((x) => x.stamp === 'shape' && shapeOf(x.id).group === g).pop(); return s && { s, o: shapeOf(s.id), kx: s.w / (shapeOf(s.id).box[2] - shapeOf(s.id).box[0]), ky: s.h / (shapeOf(s.id).box[3] - shapeOf(s.id).box[1]) }; };
+  // From the shape's own measures to where the shape is now.
+  const on = (f, x, y) => { const [l, a, r, b] = f.o.box; return { x: f.s.x + (x - (l + r) / 2) * f.kx, y: f.s.y + (y - (a + b) / 2) * f.ky }; };
+  const free = isBlank(), top = find('top'), sleeve = find('sleeve'), skirt = find('skirt');
+  if (place === 'hem') {
+    if (skirt?.o.hem) {
+      const [l, r, curve, taper] = skirt.o.hem, h = 70;
+      return { ...on(skirt, 450, skirt.o.box[3] - h / 2 - curve / 2 - 4), w: (r - l) * skirt.kx, h, curve, taper };
+    }
+    return free ? { x: 450, y: 684, w: 232, h: 44, curve: 6 } : { x: 450, y: 1000, w: ['suits', 'trousers'].includes(design().cat) ? 250 : 440, h: 70, curve: 16 };
+  }
+  if (place === 'waist') return top || skirt || free ? { x: 450, y: 460, w: 184, h: 38, curve: 10 } : { x: 450, y: 420, w: 210, h: 40, curve: 8 };
+  if (place === 'chest') return { x: 450, y: 345, w: 192, h: 46, curve: 6 };
+  if (place === 'cuffs') {
+    if (sleeve) { const [x, y, w, h, a] = sleeve.o.cuff; return { ...on(sleeve, x, y), w: w * sleeve.kx, h, angle: a * Math.PI / 180, pair: true }; }
+    return free ? { x: 334, y: 262, w: 40, h: 60, pair: true } : { x: 262, y: 540, w: 80, h: 50, angle: 0.14, pair: true };
+  }
+  if (top?.o.id === 'top-v') return { ...on(top, 412, 270), w: 136, h: 26, angle: 1.164, pair: true };
+  if (top?.o.id === 'top-square') return { ...on(top, 450, 302), w: 126, h: 28 };
+  if (top?.o.id === 'top-off') return { ...on(top, 450, 297), w: 292, h: 40, curve: 28 };
+  return top || free ? { x: 450, y: 243, w: 126, h: 28, curve: 50 } : { x: 450, y: 250, w: 160, h: 34, curve: 46 };
+}
+
+function tiletStamp(id, place, items, trim = tool.trim) {
+  const p = tiletOf(id), s = { angle: 0, curve: 0, taper: 1, pair: false, ...spotFor(place, items) };
+  if (p.one) { // a single cross keeps its own form
+    const h = place === 'chest' ? (id === 'longcross' ? 180 : 125) : Math.max(56, s.h);
+    Object.assign(s, { h, w: h * p.w / p.h, curve: 0, taper: 1, angle: 0 });
+  }
+  return { stamp: 'tilet', level: 5, id, trim, colours: TRIMS.find((x) => x.id === trim).colours, place, auto: true, ...s, x0: s.x, y0: s.y };
+}
+
+function useShape(id) {
+  const o = shapeOf(id), [l, a, r, b] = o.box;
+  let list = pad.strokes;
+  // One top, one pair of sleeves and one skirt: another one takes its place.
+  const old = ['top', 'sleeve', 'skirt'].includes(o.group) && list.find((s) => s.stamp === 'shape' && shapeOf(s.id).group === o.group);
+  if (old?.id === id) { pad.pick(old); return; }
+  const more = o.flat || o.group === 'extra' ? list.filter((s) => s.id === id).length * 24 : 0; // not exactly over the last one
+  const s = { stamp: 'shape', level: o.level, id, colour: old ? old.colour : tool.cloth, x: (l + r) / 2 + more, y: (a + b) / 2 + more, w: r - l, h: b - a, angle: 0, pair: false };
+  list = old ? list.map((x) => (x === old ? s : x)) : withStamp(list, s);
+  // Tilets the client has not moved go to the edge of the new shape.
+  list = list.map((x) => (x.stamp === 'tilet' && x.auto ? { ...tiletStamp(x.id, x.place, list, x.trim) } : x));
+  pad.commit(list, s);
+}
+
+function useTilet(id) {
+  tool.tilet = id;
+  const s = pad.picked, list = pad.strokes;
+  if (s) {
+    const same = !tiletOf(id).one && !tiletOf(s.id).one;
+    const n = same ? { ...s, id } : { ...tiletStamp(id, s.place || 'chest', list, s.trim), ...(s.auto ? {} : { x: s.x, y: s.y, auto: false, place: s.place, pair: s.pair }) };
+    pad.commit(list.map((x) => (x === s ? n : x)), n);
+  } else if (!list.some((x) => x.stamp === 'tilet')) usePlace(tiletOf(id).one ? 'chest' : 'hem');
+  else renderPad();
+}
+
+function usePlace(place) {
+  const list = pad.strokes, old = list.find((s) => s.stamp === 'tilet' && s.place === place);
+  if (old) { pad.pick(old); return; }
+  const s = tiletStamp(tool.tilet, place, list);
+  pad.commit(withStamp(list, s), s);
+}
+
+// The shapes, tilets and cuts in words, for the order.
+function designLines() {
+  const all = state.strokes, sep = lang === 'am' ? '፣ ' : ', ', unique = (a) => [...new Set(a)].join('; ');
+  const shapes = all.filter((s) => s.stamp === 'shape').map((s) => { const c = CLOTHS.find((x) => x.hex === s.colour); return `${L(shapeOf(s.id).name)} (${c ? L(c.name) : t('d.ownColour')})`; });
+  const tilets = all.filter((s) => s.stamp === 'tilet').map((s) => `${L(tiletOf(s.id).name)}${sep}${L(TRIMS.find((x) => x.id === s.trim).name)}: ${s.place ? t('pl.' + s.place) : t('msg.seeDrawing')}`);
+  return [
+    shapes.length && [t('msg.shapes'), unique(shapes)],
+    tilets.length && [t('msg.tilets'), unique(tilets)],
+    !isBlank() && all.some((s) => s.cut) && [t('msg.cuts'), t('msg.cutsYes')],
+  ].filter(Boolean);
+}
 
 function syncPad() {
-  $('#padUndo').disabled = $('#padClear').disabled = !pad.strokes.length;
+  $('#padUndo').disabled = !pad.canUndo;
+  $('#padClear').disabled = !pad.strokes.length;
   $('#padRedo').disabled = !pad.canRedo;
+  if (!sliding) renderPanel();
+}
+
+const pictures = new Map(); // the small pictures on the buttons
+function thumb(key, w, h, draw) {
+  if (!pictures.has(key)) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); pictures.set(key, c.toDataURL()); }
+  return `<img src="${pictures.get(key)}" alt="" width="${w / 2}" height="${h / 2}">`;
+}
+const shapeThumb = (o) => thumb('s' + o.id, 104, 104, (x) => {
+  const w = o.box[2] - o.box[0], h = o.box[3] - o.box[1], k = 92 / Math.max(w, h);
+  x.translate(52, 52); x.scale(k, k); drawShape(x, o.id, '#fbf7ef', w, o.id === 'line' ? 22 : h);
+});
+const tiletThumb = (p) => thumb('t' + p.id + tool.trim, p.one ? 88 : 168, 88, (x) => {
+  const h = p.one ? 84 : 72, w = p.one ? h * p.w / p.h : 168;
+  x.imageSmoothingQuality = 'high'; x.drawImage(tiletPiece(p.id, threads(), p.one ? p.w * 5 : 336, p.one ? p.h * 5 : 144), ((p.one ? 88 : 168) - w) / 2, (88 - h) / 2, w, h);
+});
+
+const dots = (list, on) => list.map(([c, name]) => `<button type="button" class="ink-dot ${on === c ? 'is-on' : ''}" data-ink="${c}" style="--sw:${c}" title="${esc(name)}" aria-label="${esc(name)}"></button>`).join('') +
+  `<label class="ink-dot ink-dot--own ${on && !list.some(([c]) => c === on) ? 'is-on' : ''}" title="${t('d.own')}"><input type="color" id="padOwn" value="${on || '#6b1e2e'}" aria-label="${t('d.own')}"></label>`;
+const pickButton = (on, data, text) => `<button type="button" class="size ${on ? 'is-on' : ''}" ${data} aria-pressed="${!!on}">${text}</button>`;
+
+function renderPanel() {
+  const el = $('#padPanel'), at = [...el.querySelectorAll('[data-keep]')].map((x) => [x.dataset.keep, x.scrollLeft]);
+  const s = pad.picked, m = tool.mode;
+  const twoSides = s && (s.stamp === 'tilet' || shapeOf(s.id).flat) ? pickButton(s.pair, 'data-pair="1"', t('d.both')) : '';
+  const isCloth = (x) => x.stamp === 'shape' && ['top', 'sleeve', 'skirt'].includes(shapeOf(x.id).group);
+  const all = s && isCloth(s) && pad.strokes.some((x) => isCloth(x) && x.colour !== s.colour) ? pickButton(false, 'data-same="1"', t('d.same')) : '';
+  const remove = s ? `<button type="button" class="size size--remove" data-remove="1">${t('d.remove')}</button>` : '';
+  if (m === 'pencil') {
+    el.innerHTML = `<div class="pad__row">${dots(INKS.map((c) => [c, `${t('d.colour')} ${c}`]), tool.erase ? null : tool.colour)}</div>
+      <div class="pad__row">${INK_SIZES.map((z, i) => `<button type="button" class="ink-size ${tool.size === z ? 'is-on' : ''}" data-inksize="${z}" aria-label="${t('d.size')} ${i + 1}"><i style="width:${5 + i * 6}px;height:${5 + i * 6}px"></i></button>`).join('')}
+      ${pickButton(tool.erase, 'data-erase="1"', t('d.erase'))}</div>`;
+  } else if (m === 'shape') {
+    const used = pad.strokes.filter((x) => x.stamp === 'shape').map((x) => x.id);
+    el.innerHTML = `<div class="pad__scroll" data-keep="shapes">${SHAPES.map((o) => `<button type="button" class="tile ${s?.id === o.id ? 'is-on' : used.includes(o.id) ? 'is-used' : ''}" data-shape="${o.id}">${shapeThumb(o)}<span>${esc(L(o.name))}</span></button>`).join('')}</div>
+      <div class="pad__scroll" data-keep="cloths">${dots(CLOTHS.map((c) => [c.hex, L(c.name)]), s ? s.colour : tool.cloth)}</div>
+      <div class="pad__row pad__row--low">${s ? twoSides + all + remove : `<span class="pad__hint">${t(used.length ? 'd.tapHint' : 'd.shapeHint')}</span>`}</div>`;
+  } else if (m === 'tilet') {
+    const has = pad.strokes.filter((x) => x.stamp === 'tilet'), id = s ? s.id : tool.tilet;
+    el.innerHTML = `<div class="pad__scroll" data-keep="tilets">${TILETS.map((p) => `<button type="button" class="tile tile--tilet ${id === p.id ? 'is-on' : ''}" data-tilet="${p.id}">${tiletThumb(p)}<span>${esc(L(p.name))}</span></button>`).join('')}</div>
+      <div class="pad__scroll" data-keep="threads">${TRIMS.map((x) => `<button type="button" class="threads ${(s ? s.trim : tool.trim) === x.id ? 'is-on' : ''}" data-threads="${x.id}" title="${esc(L(x.name))}" aria-label="${esc(L(x.name))}">${x.colours.map((c) => `<i style="background:${c}"></i>`).join('')}</button>`).join('')}</div>
+      <div class="pad__scroll" data-keep="spots">${SPOTS.map((p) => pickButton(has.some((x) => x.place === p), `data-spot="${p}"`, t('pl.' + p))).join('')}</div>
+      <div class="pad__row pad__row--low">${s ? `${tiletOf(s.id).one ? '' : `<label class="curve"><span>${t('d.curve')}</span><input type="range" id="padCurve" min="-120" max="120" step="2" value="${Math.round(s.curve || 0)}"></label>`}${twoSides}${remove}` : `<span class="pad__hint">${t(has.length ? 'd.tapHint' : 'd.tiletHint')}</span>`}</div>`;
+  } else el.innerHTML = `<p class="pad__hint">${t(isBlank() ? 'd.cutHintBlank' : 'd.cutHint')}</p>`;
+  for (const [k, x] of at) { const row = el.querySelector(`[data-keep="${k}"]`); if (row) row.scrollLeft = x; }
 }
 function renderPad() {
   $('#padBase').innerHTML = baseHtml();
-  $('#padInks').innerHTML = INKS.map((c) => `<button type="button" class="ink-dot ${!tool.erase && tool.colour === c ? 'is-on' : ''}" data-ink="${c}" style="--sw:${c}" aria-label="${t('d.colour')} ${c}"></button>`).join('') +
-    `<label class="ink-dot ink-dot--own ${!tool.erase && !INKS.includes(tool.colour) ? 'is-on' : ''}" title="${t('d.own')}"><input type="color" id="padOwn" value="${tool.colour}" aria-label="${t('d.own')}"></label>`;
-  $('#padSizes').innerHTML = INK_SIZES.map((s, i) => `<button type="button" class="ink-size ${tool.size === s ? 'is-on' : ''}" data-inksize="${s}" aria-label="${t('d.size')} ${i + 1}"><i style="width:${5 + i * 6}px;height:${5 + i * 6}px"></i></button>`).join('') +
-    `<button type="button" class="size ${tool.erase ? 'is-on' : ''}" data-erase="1">${t('d.erase')}</button>`;
-  $('#padBases').hidden = design() === BLANK;
-  $('#padBases').innerHTML = [[false, 'd.onDesign'], [true, 'd.blank']].map(([v, k]) => `<button type="button" class="size ${state.blank === v ? 'is-on' : ''}" data-base="${v ? 1 : 0}">${t(k)}</button>`).join('');
+  $('#padInk').classList.toggle('is-hand', tool.mode === 'shape' || tool.mode === 'tilet');
+  $('#padTabs').innerHTML = TOOLS.map(([id, d]) => `<button type="button" role="tab" class="tab ${tool.mode === id ? 'is-on' : ''}" aria-selected="${tool.mode === id}" data-tool="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${t('d.t.' + id)}</button>`).join('');
+  $('#padBases').hidden = design() === BLANK || tool.mode === 'tilet' || tool.mode === 'cut';
+  $('#padBases').innerHTML = [[false, 'd.onDesign'], [true, 'd.blank']].map(([v, k]) => pickButton(state.blank === v, `data-base="${v ? 1 : 0}"`, t(k))).join('');
+  renderPanel();
+  pad.repaint(); // the panel can change the size of the picture
 }
 function openPad() {
   before = { strokes: [...state.strokes], blank: state.blank };
+  sliding = false;
+  tool.mode = 'pencil'; tool.erase = false;
   $('#pad').hidden = false; document.body.style.overflow = 'hidden';
-  renderPad(); pad.set(state.strokes); $('#padDone').focus();
+  pad.set(state.strokes); padWall(); renderPad(); $('#padDone').focus();
 }
 function closePad(keep) {
   if (keep) { state.strokes = [...pad.strokes]; if (!state.strokes.length) state.blank = false; }
@@ -417,7 +570,7 @@ function closePad(keep) {
 // Shares the drawing from a phone, or saves it on a computer.
 async function sendDrawing() {
   let blob;
-  try { blob = await toPng(baseSrc(), state.strokes); } catch { toast(t('d.fail')); return; }
+  try { blob = await toPng(baseSrc(), state.strokes, wall(() => {})); } catch { toast(t('d.fail')); return; }
   const file = new File([blob], 'my-erluck-design.png', { type: 'image/png' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -466,10 +619,24 @@ document.addEventListener('click', async (e) => {
   else if (ds.size) { state.size = ds.size; renderBuilder(); }
   else if (b.id === 'drawOpen') openPad();
   else if (b.id === 'drawSend') sendDrawing();
-  else if (ds.ink) { Object.assign(tool, { colour: ds.ink, erase: false }); renderPad(); }
+  else if (ds.tool) { tool.mode = ds.tool; pad.unpick(); renderPad(); }
+  else if (ds.shape) useShape(ds.shape);
+  else if (ds.tilet) useTilet(ds.tilet);
+  else if (ds.spot) usePlace(ds.spot);
+  else if (ds.threads) { tool.trim = ds.threads; if (pad.picked) pad.change({ colours: threads(), trim: tool.trim }); else renderPad(); }
+  else if (ds.pair) {
+    const s = pad.picked, near = Math.abs(s.x - 450) < 60 && !s.pair; // in the middle the two would cover each other
+    pad.change({ pair: !s.pair, auto: false, ...(near ? { x: 280 } : {}) });
+  }
+  else if (ds.same) {
+    const c = pad.picked.colour, list = pad.strokes.map((x) => (x.stamp === 'shape' && ['top', 'sleeve', 'skirt'].includes(shapeOf(x.id).group) ? { ...x, colour: c } : x));
+    pad.commit(list, list[pad.strokes.indexOf(pad.picked)]);
+  }
+  else if (ds.remove) pad.remove();
+  else if (ds.ink) { inkColour(ds.ink); renderPad(); }
   else if (ds.inksize) { tool.size = +ds.inksize; renderPad(); }
   else if (ds.erase) { tool.erase = !tool.erase; renderPad(); }
-  else if (ds.base) { state.blank = ds.base === '1'; renderPad(); }
+  else if (ds.base) { state.blank = ds.base === '1'; padWall(); renderPad(); }
   else if (b.id === 'padUndo') pad.undo();
   else if (b.id === 'padRedo') pad.redo();
   else if (b.id === 'padClear') pad.clear();
@@ -506,11 +673,22 @@ $('#orderForm').addEventListener('input', (e) => {
   renderPreview();
 });
 document.addEventListener('keydown', (e) => {
+  if (!$('#pad').hidden && pad.picked && e.target.id !== 'padCurve') {
+    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key], s = pad.picked;
+    if (step) { e.preventDefault(); pad.change({ x: s.x + step[0], y: s.y + step[1], auto: false }, e.repeat); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); pad.remove(); return; }
+  }
   if (e.key !== 'Escape') return;
   if (!$('#pad').hidden) closePad(false); else if (!$('#modal').hidden) closeModal();
 });
-$('#padInks').addEventListener('input', (e) => { if (e.target.id === 'padOwn') Object.assign(tool, { colour: e.target.value, erase: false }); });
-$('#padInks').addEventListener('change', (e) => { if (e.target.id === 'padOwn') renderPad(); });
+// The colour picker and the curve slider change the design while they move. The panel is drawn again when they stop.
+$('#padPanel').addEventListener('input', (e) => {
+  if (e.target.id === 'padOwn') inkColour(e.target.value, sliding);
+  else if (e.target.id === 'padCurve') { const again = sliding; sliding = true; pad.change({ curve: +e.target.value, auto: false }, again); }
+  else return;
+  sliding = true;
+});
+$('#padPanel').addEventListener('change', () => { sliding = false; renderPad(); });
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 10), { passive: true });
 
 function renderAll() {

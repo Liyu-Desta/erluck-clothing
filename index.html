@@ -276,15 +276,17 @@
     <div class="pad__bar">
       <button class="link" type="button" id="padCancel" data-i18n="d.cancel"></button>
       <b id="padTitle" data-i18n="d.title"></b>
+      <span class="pad__undo">
+        <button type="button" id="padUndo" data-i18n-label="d.undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></button>
+        <button type="button" id="padRedo" data-i18n-label="d.redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h5"/></svg></button>
+        <button type="button" id="padClear" data-i18n-label="d.clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg></button>
+      </span>
       <button class="btn btn--small" type="button" id="padDone" data-i18n="d.done"></button>
     </div>
     <div class="pad__stage"><div class="pad__paper"><div id="padBase"></div><canvas id="padInk"></canvas></div></div>
     <div class="pad__tools">
-      <div class="pad__row" id="padInks"></div>
-      <div class="pad__row"><span class="pad__group" id="padSizes"></span>
-        <button class="size" type="button" id="padUndo" data-i18n="d.undo"></button>
-        <button class="size" type="button" id="padRedo" data-i18n="d.redo"></button>
-        <button class="size" type="button" id="padClear" data-i18n="d.clear"></button></div>
+      <div class="pad__tabs" id="padTabs" role="tablist"></div>
+      <div class="pad__panel" id="padPanel"></div>
       <div class="pad__row" id="padBases"></div>
     </div>
   </div>
