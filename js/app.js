@@ -1,6 +1,7 @@
 import { STRINGS } from './i18n.js';
 import { CONTACT, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
 import { makePad, strokesCanvas, toPng } from './pencil.js';
+import { recoloured } from './recolour.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -17,10 +18,14 @@ const catText = (d) => t('cat.' + d.cat) + (d.idea ? ' · ' + t('card.idea') : '
 const SHOWN = CATEGORIES.filter((c) => c !== 'christmas'); // Christmas looks have their own section
 
 // ---------- offers ----------
-const today = new Date(); today.setHours(0, 0, 0, 0);
-const activeOffers = OFFERS.filter((o) => new Date(o.ends + 'T23:59:59') >= today);
+const endOf = (o) => new Date(o.ends + 'T23:59:59+03:00').getTime(); // the end of that day in Addis Ababa
+const running = () => OFFERS.filter((o) => endOf(o) > Date.now());
+let activeOffers = running();
 const offerFor = (d) => activeOffers.find((o) => o.categories.includes(d.cat));
-const daysLeft = (o) => Math.max(0, Math.ceil((new Date(o.ends + 'T23:59:59') - new Date()) / 864e5));
+const timeLeft = (o) => {
+  const s = Math.max(0, Math.floor((endOf(o) - Date.now()) / 1000));
+  return [['days', Math.floor(s / 86400)], ['hours', Math.floor(s / 3600) % 24], ['mins', Math.floor(s / 60) % 60], ['secs', s % 60]];
+};
 
 function priceHtml(d) {
   const o = offerFor(d);
@@ -31,8 +36,11 @@ function priceHtml(d) {
 }
 
 // ---------- state ----------
-const state = { filter: 'all', bCat: 'cultural', design: DESIGNS[0].id, fabric: null, colour: null, trim: null, size: 'M', opts: null, start: '', strokes: [], blank: false };
-const design = () => DESIGNS.find((d) => d.id === state.design);
+// The client starts with an empty mannequin to draw on, until they choose one of the designs.
+const BLANK = { id: 'blank', cat: null, photo: MANNEQUIN, fabrics: [] };
+const state = { filter: 'all', bCat: 'cultural', design: BLANK.id, fabric: null, colour: null, trim: null, size: 'M', opts: null, start: '', strokes: [], blank: false };
+const design = () => DESIGNS.find((d) => d.id === state.design) || BLANK;
+const isBlank = () => state.blank || design() === BLANK;
 
 // ---------- "make it yours": the options a client can change ----------
 const GROUPS = {
@@ -75,17 +83,34 @@ function applyText() {
 
 function renderOffers() {
   const el = $('#offers');
-  if (!activeOffers.length) { el.hidden = true; return; }
+  el.hidden = $('.nav a[href="#offers"]').hidden = !activeOffers.length;
+  if (el.hidden) return;
   el.innerHTML = `<div class="wrap">${activeOffers.map((o) => {
-    const n = daysLeft(o);
     const end = new Date(o.ends).toLocaleDateString(lang === 'am' ? 'am-ET' : 'en-GB', { day: 'numeric', month: 'long' });
     return `<div class="offer reveal">
       <div class="offer__pct"><b>${o.percent}%</b><span>${t('off')}</span></div>
       <div class="offer__text"><h3>${esc(L(o.title))}</h3><p>${esc(L(o.text))}</p></div>
-      <div class="offer__meta"><span>${t('offer.until')} ${end}</span><b>${n} ${n === 1 ? t('offer.dayLeft') : t('offer.daysLeft')}</b>
+      <div class="offer__meta"><span>${t('offer.endsIn')}</span>
+        <div class="count" role="timer" data-count="${o.id}">${timeLeft(o).map(([k, v]) => `<span><b data-unit="${k}">${v}</b><small>${t('offer.' + k)}</small></span>`).join('')}</div>
+        <span>${t('offer.until')} ${end}</span>
         <button class="btn btn--light btn--small" data-offer="${o.categories[0]}">${t('offer.shop')}</button></div>
     </div>`;
   }).join('')}</div>`;
+}
+
+// Runs every second. When an offer ends, its banner, prices and Christmas section go away by themselves.
+function tick() {
+  if (running().length !== activeOffers.length) { activeOffers = running(); showChristmas(); renderAll(); return; }
+  for (const o of activeOffers) for (const [k, v] of timeLeft(o)) {
+    const el = $(`[data-count="${o.id}"] [data-unit="${k}"]`), text = String(v).padStart(2, '0');
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+}
+const isChristmas = () => activeOffers.some((o) => o.categories.includes('christmas'));
+function showChristmas() {
+  $('#christmas').hidden = !isChristmas();
+  if (!isChristmas() && design().cat === 'christmas') chooseDesign(BLANK.id, false);
+  if (!isChristmas() && state.bCat === 'christmas') state.bCat = 'cultural';
 }
 
 function renderChips() {
@@ -159,19 +184,21 @@ function renderContact() {
 
 // ---------- builder ----------
 function renderBuilder() {
-  const cats = CATEGORIES.filter((c) => DESIGNS.some((d) => d.cat === c));
+  const cats = CATEGORIES.filter((c) => DESIGNS.some((d) => d.cat === c) && (c !== 'christmas' || isChristmas()));
   $('#bCats').innerHTML = cats.map((c) =>
     `<button type="button" class="chip ${state.bCat === c ? 'is-on' : ''}" data-bcat="${c}">${t('cat.' + c)}</button>`).join('');
-  $('#bStyles').innerHTML = DESIGNS.filter((d) => d.cat === state.bCat).map((d) => `
+  $('#bStyles').innerHTML = `
+    <button type="button" class="style ${design() === BLANK ? 'is-on' : ''}" data-style="blank">
+      ${photo(MANNEQUIN, t('b.mine'), true)}<span>${t('b.mine')}</span></button>` + DESIGNS.filter((d) => d.cat === state.bCat).map((d) => `
     <button type="button" class="style ${state.design === d.id ? 'is-on' : ''}" data-style="${d.id}">
       ${pic(d)}<span>${esc(L(d.name))}</span></button>`).join('');
   const d = design();
   const fabrics = [...d.fabrics.map((id) => FABRICS.find((f) => f.id === id)), ...FABRICS.filter((f) => !d.fabrics.includes(f.id))];
-  if (!state.fabric || !FABRICS.some((f) => f.id === state.fabric)) state.fabric = d.fabrics[0];
+  if (!state.fabric) state.fabric = d.fabrics[0] || null;
   $('#bFabrics').innerHTML = fabrics.map((f) => `
     <button type="button" class="fab ${state.fabric === f.id ? 'is-on' : ''}" data-fabric="${f.id}">
       <i style="--sw:${f.swatch}"></i>${esc(L(f.name))}${d.fabrics.includes(f.id) ? ' <small>★</small>' : ''}</button>`).join('');
-  $('#bColours').innerHTML = [{ id: null, hex: d.base ? d.base.main : 'linear-gradient(135deg,#b3202c 50%,#f7f1e6 50%)', name: { en: 'As shown', am: 'እንደሚታየው' } }, ...COLOURS].map((c) => `
+  $('#bColours').innerHTML = [...(d === BLANK ? [] : [{ id: null, hex: d.base ? d.base.main : 'linear-gradient(135deg,#b3202c 50%,#f7f1e6 50%)', name: { en: 'As shown', am: 'እንደሚታየው' } }]), ...COLOURS].map((c) => `
     <button type="button" class="swatch ${state.colour === c.id ? 'is-on' : ''}" data-colour="${c.id ?? ''}" title="${esc(L(c.name))}">
       <i style="--sw:${c.hex}"></i><span>${esc(L(c.name))}</span></button>`).join('');
   $('#bSizes').innerHTML = [...SIZES, 'own'].map((s) => `
@@ -187,7 +214,7 @@ function renderBuilder() {
 
 function renderOpts() {
   const o = state.opts;
-  if (!o) { $('#bOpts').innerHTML = `<p class="hint">${t('b.noCustom')}</p>`; return; }
+  if (!o) { $('#bOpts').innerHTML = `<p class="hint">${t(design() === BLANK ? 'b.blankHint' : 'b.noCustom')}</p>`; return; }
   const row = (label, buttons) => `<div class="opt"><span class="opt__label">${label}</span><div class="opt__row">${buttons}</div></div>`;
   const btn = (on, attrs, text) => `<button type="button" class="size ${on ? 'is-on' : ''}" ${attrs}>${text}</button>`;
   let html = `<p class="hint">${t('b.customText')}</p>`;
@@ -201,8 +228,12 @@ function renderOpts() {
 }
 
 // What the client is looking at: the design's picture or an empty mannequin.
-const baseSrc = () => (state.blank ? MANNEQUIN : design().photo);
-const baseHtml = () => photo(baseSrc(), state.blank ? t('d.blank') : L(design().name));
+function baseSrc() {
+  if (isBlank()) return MANNEQUIN;
+  const c = COLOURS.find((x) => x.id === state.colour);
+  return (c && recoloured(design().photo, c.hex, () => { renderPreview(); if (!$('#pad').hidden) $('#padBase').innerHTML = baseHtml(); })) || design().photo;
+}
+const baseHtml = () => photo(baseSrc(), isBlank() ? t('d.blank') : L(design().name));
 
 function formData() {
   const f = new FormData($('#orderForm'));
@@ -218,13 +249,13 @@ function orderLines() {
     size = ['bust', 'waist', 'hips', 'length', 'height'].filter((k) => f[k]).map((k) => `${t('m.' + k)} ${f[k]} cm`).join(', ') || t('b.own');
   }
   return [
-    [t('msg.style'), `${L(d.name)} (${t('cat.' + d.cat)})`],
-    [t('msg.fabric'), L(fabric?.name)],
-    [t('msg.colour'), colour ? L(colour.name) : t('b.asShown')],
-    state.opts && !state.blank && [t(d.cat === 'family' && changes().length ? 'msg.changesDress' : 'msg.design'), changes().join(' · ') || t('b.asShown')],
+    [t('msg.style'), d === BLANK ? t('b.mine') : `${L(d.name)} (${t('cat.' + d.cat)})`],
+    fabric && [t('msg.fabric'), L(fabric.name)],
+    (colour || !isBlank()) && [t('msg.colour'), colour ? L(colour.name) : t('b.asShown')],
+    state.opts && !isBlank() && [t(d.cat === 'family' && changes().length ? 'msg.changesDress' : 'msg.design'), changes().join(' · ') || t('b.asShown')],
     state.trim && [t('msg.trims'), L(TRIMS.find((x) => x.id === state.trim).name)],
     [t('msg.size'), size],
-    state.strokes.length && [t('msg.drawing'), t(state.blank ? 'msg.drawingBlank' : 'msg.drawingYes')],
+    state.strokes.length && [t('msg.drawing'), t(isBlank() ? 'msg.drawingBlank' : 'msg.drawingYes')],
     o && [t('msg.offer'), L(o.title)],
     f.qty && f.qty !== '1' && [t('msg.qty'), f.qty],
     f.date && [t('msg.date'), f.date],
@@ -238,10 +269,10 @@ function renderPreview() {
   $('#bArt').innerHTML = baseHtml();
   if (state.strokes.length) { const c = strokesCanvas(state.strokes); c.className = 'ink'; $('#bArt').append(c); }
   const colour = COLOURS.find((x) => x.id === state.colour), trim = TRIMS.find((x) => x.id === state.trim);
-  const tags = state.blank ? [] : [...changes().map(esc),
+  const tags = isBlank() ? [] : [...changes().map(esc),
     ...(colour ? [`<i style="--sw:${colour.hex}"></i>${esc(L(colour.name))}`] : []),
     ...(trim ? [`<i style="--sw:linear-gradient(90deg,${trim.colours.map((c, i) => `${c} ${i * 33.4}% ${(i + 1) * 33.4}%`).join(',')})"></i>${esc(L(trim.name))}`] : [])];
-  $('#bNote').innerHTML = tags.length ? `<b>${t('b.changes')}</b><span class="tags">${tags.map((x) => `<span>${x}</span>`).join('')}</span>${t('b.noteSame')}` : '';
+  $('#bNote').innerHTML = tags.length ? `<b>${t('b.changes')}</b><span class="tags">${tags.map((x) => `<span>${x}</span>`).join('')}</span>${t(changes().length || trim ? 'b.noteSame' : 'b.noteColour')}` : isBlank() && !state.strokes.length ? t('b.blankNote') : '';
   $('#drawOpen').textContent = t(state.strokes.length ? 'd.edit' : 'd.open');
   $('#drawSend').hidden = !state.strokes.length;
   $('#bSummary').innerHTML = orderLines().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
@@ -256,7 +287,10 @@ function message() {
 function valid() {
   const f = formData();
   const ok = f.name && f.phone;
-  $('#bError').hidden = !!ok;
+  const empty = ok && design() === BLANK && !state.strokes.length && !f.notes;
+  $('#bError').textContent = t(empty ? 'b.needIdea' : 'b.need');
+  $('#bError').hidden = !!ok && !empty;
+  if (empty) { $('#drawOpen').focus(); return false; }
   if (!ok) $('#orderForm [name=' + (f.name ? 'phone' : 'name') + ']').focus();
   return ok;
 }
@@ -273,9 +307,9 @@ function toast(msg) {
 }
 
 function chooseDesign(id, scroll = true) {
-  const d = DESIGNS.find((x) => x.id === id);
+  const d = DESIGNS.find((x) => x.id === id) || BLANK;
   if (id !== state.design) Object.assign(state, { strokes: [], blank: false });
-  Object.assign(state, { design: id, bCat: d.cat, fabric: d.fabrics[0], colour: null });
+  Object.assign(state, { design: d.id, bCat: d.cat || state.bCat, fabric: d.fabrics[0] || null, colour: null });
   initOpts(d);
   renderBuilder();
   if (scroll) $('#design').scrollIntoView({ behavior: 'smooth' });
@@ -314,6 +348,7 @@ function renderPad() {
     `<label class="ink-dot ink-dot--own ${!tool.erase && !INKS.includes(tool.colour) ? 'is-on' : ''}" title="${t('d.own')}"><input type="color" id="padOwn" value="${tool.colour}" aria-label="${t('d.own')}"></label>`;
   $('#padSizes').innerHTML = INK_SIZES.map((s, i) => `<button type="button" class="ink-size ${tool.size === s ? 'is-on' : ''}" data-inksize="${s}" aria-label="${t('d.size')} ${i + 1}"><i style="width:${5 + i * 6}px;height:${5 + i * 6}px"></i></button>`).join('') +
     `<button type="button" class="size ${tool.erase ? 'is-on' : ''}" data-erase="1">${t('d.erase')}</button>`;
+  $('#padBases').hidden = design() === BLANK;
   $('#padBases').innerHTML = [[false, 'd.onDesign'], [true, 'd.blank']].map(([v, k]) => `<button type="button" class="size ${state.blank === v ? 'is-on' : ''}" data-base="${v ? 1 : 0}">${t(k)}</button>`).join('');
 }
 function openPad() {
@@ -359,7 +394,7 @@ document.addEventListener('click', async (e) => {
   else if (ds.offer) { state.filter = ds.offer; renderChips(); renderGrid(); $('#collection').scrollIntoView({ behavior: 'smooth' }); }
   else if (ds.details) openModal(ds.details);
   else if (ds.order) { closeModal(); chooseDesign(ds.order); }
-  else if (ds.bcat) { state.bCat = ds.bcat; chooseDesign(DESIGNS.find((d) => d.cat === ds.bcat).id, false); }
+  else if (ds.bcat) { state.bCat = ds.bcat; renderBuilder(); }
   else if (ds.style) chooseDesign(ds.style, false);
   else if (ds.opt) {
     state.opts[ds.opt] = ds.val;
@@ -428,5 +463,6 @@ $('#heroArt').innerHTML = photo('images/collection/teal-wedding.webp', 'Teal Bri
 $('#heroArt2').innerHTML = photo('images/collection/geometric.webp', 'Colours of Joy');
 $('#aboutArt').innerHTML = photo('images/collection/black-gold-couple.webp', 'Black & Gold Couple');
 $('#year').textContent = new Date().getFullYear();
-$('#christmas').hidden = !activeOffers.some((o) => o.categories.includes('christmas'));
+showChristmas();
 renderAll();
+setInterval(tick, 1000);

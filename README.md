@@ -48,6 +48,7 @@ index.html            page structure
 css/style.css         design
 js/app.js             behaviour: filters, design tool, order message, language
 js/pencil.js          the drawing tool
+js/recolour.js        shows a picture in another colour, using images/masks
 js/data.js            shop content
 js/i18n.js            English and Amharic text
 images/               pictures and favicon
