@@ -1,5 +1,9 @@
 // All shop content lives here, so it can be changed without touching the design.
 
+// The address of the real shop. When it is filled in, the copy on GitHub Pages becomes a portfolio demo that takes
+// no orders and sends clients to this address. Empty = every copy is a normal shop.
+export const SHOP_URL = 'https://erluck.web.app/';
+
 export const CONTACT = {
   // ERLuck's public contact details. Empty = not shown.
   whatsapp: '', // international format, digits only, e.g. 2519XXXXXXXX

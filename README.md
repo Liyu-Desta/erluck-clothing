@@ -9,7 +9,9 @@ empty mannequin, and share the drawing.
 - Works on phones and computers
 - No build step and no libraries: plain HTML, CSS and JavaScript, so it loads fast
 
-Live site: https://liyu-desta.github.io/erluck-clothing/
+Live shop: https://erluck.web.app
+
+Portfolio demo (no orders): https://liyu-desta.github.io/erluck-clothing/
 
 ## About the pictures
 

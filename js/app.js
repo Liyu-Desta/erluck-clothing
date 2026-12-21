@@ -1,5 +1,5 @@
 import { STRINGS } from './i18n.js';
-import { CONTACT, COUNTRIES, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
+import { SHOP_URL, CONTACT, COUNTRIES, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
 import { makePad, itemsCanvas, withStamp, wallOf, toPng } from './pencil.js';
 import { SHAPES, shapeOf, drawShape } from './shapes.js';
 import { TILETS, tiletOf, tiletPiece } from './tilet.js';
@@ -35,6 +35,15 @@ function priceHtml(d) {
   const fmt = (n) => 'ETB ' + Math.round(n).toLocaleString('en-US');
   if (!o) return `<span>${t('price.from')} ${fmt(d.price)}</span>`;
   return `<s>${fmt(d.price)}</s> <span>${fmt(d.price * (1 - o.percent / 100))}</span>`;
+}
+
+// ---------- the portfolio demo on GitHub ----------
+// To see it on this computer, open the local site with ?demo at the end.
+const local = location.hostname === 'localhost' && location.search.includes('demo');
+const DEMO = (!!SHOP_URL && location.hostname.endsWith('.github.io')) || local;
+if (DEMO) {
+  document.querySelectorAll('[data-shop]').forEach((a) => { a.href = SHOP_URL || '#'; a.hidden = false; });
+  $('#demo').hidden = false;
 }
 
 // ---------- state ----------
@@ -172,7 +181,7 @@ const ICONS = {
 const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 function renderContact() {
-  const items = [
+  const items = DEMO ? [] : [
     ['whatsapp', CONTACT.whatsapp && `https://wa.me/${CONTACT.whatsapp}`, CONTACT.whatsapp && '+' + CONTACT.whatsapp],
     ['telegram', CONTACT.telegram && `https://t.me/${CONTACT.telegram}`, CONTACT.telegram && '@' + CONTACT.telegram],
     ['phone', CONTACT.phone && `tel:${CONTACT.phone.replace(/\s/g, '')}`, CONTACT.phone],
@@ -332,8 +341,9 @@ function renderPreview() {
   $('#drawOpen').textContent = t(state.strokes.length ? 'd.edit' : 'd.open');
   $('#drawSend').hidden = !state.strokes.length;
   $('#bSummary').innerHTML = orderLines().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
-  $('#sendWa').hidden = !CONTACT.whatsapp;
-  $('#sendTg').hidden = !CONTACT.telegram;
+  $('#sendWa').hidden = DEMO || !CONTACT.whatsapp;
+  $('#sendTg').hidden = DEMO || !CONTACT.telegram;
+  $('#sendCopy').hidden = DEMO;
 }
 
 function message() {
