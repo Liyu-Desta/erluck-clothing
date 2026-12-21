@@ -2,17 +2,22 @@
 
 A website for **ERLuck Clothing**, a made-to-measure fashion studio in Addis Ababa.
 Clients can browse the collection, see current offers, design their own outfit
-(start from one of her designs and change the neckline, sleeves, length, skirt shape, where the tibeb goes and its colours; then fabric, colour and size) and send the order straight to ERLuck on WhatsApp or Telegram.
+(start from one of her designs and change the neckline, sleeves, length, skirt shape, where the tibeb goes and its colours; then fabric, colour and size) and send the order straight to ERLuck on Telegram. With the **pencil** they can also draw on a design, or on an
+empty mannequin, and share the drawing.
 
 - English and Amharic (button at the top)
 - Works on phones and computers
 - No build step and no libraries: plain HTML, CSS and JavaScript, so it loads fast
 
-## Status: private preview
+Live site: https://liyu-desta.github.io/erluck-clothing/
 
-The pictures are **design sketches drawn in SVG** in the styles ERLuck makes. They will be
-replaced with ERLuck's own photos. The fabrics, offer and texts marked `EXAMPLE` in
-`js/data.js` must be confirmed by ERLuck before the site goes public.
+## About the pictures
+
+The collection pictures show ERLuck's designs on mannequins. They were recreated with AI from
+photos of her real work, so that no client appears on the site. The two Christmas groups are
+AI-made design ideas. So are the pieces marked `idea: true`,
+which the site labels "Design idea". The fabric list in
+`js/data.js` is still an `EXAMPLE` until ERLuck confirms it.
 
 ## Run it locally
 
@@ -31,7 +36,8 @@ Everything is in [`js/data.js`](js/data.js):
 | Discounts (percent, categories, end date) | `OFFERS` — an offer disappears by itself after its end date |
 | Fabrics | `FABRICS` |
 | Colours in the design tool | `COLOURS` |
-| Designs, prices (ETB, or `null` for "Price on request") | `DESIGNS` |
+| Christmas looks | `LOOKS` |
+| Designs, pictures, prices (ETB, or `null` for "Price on request") | `DESIGNS` |
 
 Interface text in both languages is in [`js/i18n.js`](js/i18n.js).
 
@@ -41,8 +47,8 @@ Interface text in both languages is in [`js/i18n.js`](js/i18n.js).
 index.html            page structure
 css/style.css         design
 js/app.js             behaviour: filters, design tool, order message, language
+js/pencil.js          the drawing tool
 js/data.js            shop content
 js/i18n.js            English and Amharic text
-js/illustrations.js   the SVG dress sketches
-images/               favicon (and later, ERLuck's photos)
+images/               pictures and favicon
 ```

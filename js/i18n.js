@@ -24,7 +24,7 @@ export const STRINGS = {
     'f.notes': 'Notes — occasion, ideas, questions', 'b.summary': 'Your order',
     'b.whatsapp': 'Send on WhatsApp', 'b.telegram': 'Send on Telegram', 'b.copy': 'Copy my order',
     'b.need': 'Please add your name and phone number.',
-    'toast.copied': 'Order copied — paste it into the chat.', 'toast.copiedNoContact': 'Order copied. Contact details will be added soon.',
+    'toast.copied': 'Your order is ready — if the chat is empty, just paste it.', 'toast.copiedNoContact': 'Order copied. Contact details will be added soon.',
     'msg.hello': 'Hello ERLuck! I would like to order:', 'msg.style': 'Style', 'msg.fabric': 'Fabric', 'msg.colour': 'Colour',
     'msg.tibeb': 'Tibeb border', 'msg.yes': 'Yes', 'msg.no': 'No', 'msg.size': 'Size', 'msg.name': 'Name', 'msg.phone': 'Phone',
     'msg.date': 'Needed by', 'msg.qty': 'People', 'msg.notes': 'Notes', 'msg.offer': 'Offer',
@@ -42,7 +42,7 @@ export const STRINGS = {
     'c.text': 'Message us to order, ask about prices or book a fitting.',
     'c.whatsapp': 'WhatsApp', 'c.telegram': 'Telegram', 'c.phone': 'Call us', 'c.instagram': 'Instagram',
     'c.visit': 'Visit us', 'c.hours': 'Opening hours', 'c.soon': 'Coming soon',
-    'footer.rights': 'Made to measure in Addis Ababa.', 'footer.sketch': 'Pictures are design sketches.',
+    'footer.rights': 'Made to measure in Addis Ababa.', 'footer.sketch': 'Pieces are shown on mannequins, in pictures made with AI, based on photos of ERLuck’s work. Christmas looks and pieces marked “Design idea” are new ideas.',
   },
   am: {
     'nav.collection': 'ስብስብ', 'nav.offers': 'ቅናሾች', 'nav.custom': 'የራስዎን ይንደፉ',
@@ -68,7 +68,7 @@ export const STRINGS = {
     'f.notes': 'ማስታወሻ — ዝግጅት፣ ሐሳብ፣ ጥያቄ', 'b.summary': 'የእርስዎ ትዕዛዝ',
     'b.whatsapp': 'በዋትስአፕ ይላኩ', 'b.telegram': 'በቴሌግራም ይላኩ', 'b.copy': 'ትዕዛዜን ቅዳ',
     'b.need': 'እባክዎ ስምዎን እና ስልክ ቁጥርዎን ያስገቡ።',
-    'toast.copied': 'ትዕዛዙ ተቀድቷል — በቻቱ ውስጥ ይለጥፉት።', 'toast.copiedNoContact': 'ትዕዛዙ ተቀድቷል። የመገናኛ መረጃ በቅርቡ ይጨመራል።',
+    'toast.copied': 'ትዕዛዝዎ ተዘጋጅቷል — ቻቱ ባዶ ከሆነ ይለጥፉት።', 'toast.copiedNoContact': 'ትዕዛዙ ተቀድቷል። የመገናኛ መረጃ በቅርቡ ይጨመራል።',
     'msg.hello': 'ሰላም ኤርላክ! ማዘዝ የምፈልገው:', 'msg.style': 'ዘይቤ', 'msg.fabric': 'ጨርቅ', 'msg.colour': 'ቀለም',
     'msg.tibeb': 'ጥበብ', 'msg.yes': 'አዎ', 'msg.no': 'አይ', 'msg.size': 'ልክ', 'msg.name': 'ስም', 'msg.phone': 'ስልክ',
     'msg.date': 'የሚያስፈልግበት ቀን', 'msg.qty': 'የሰዎች ብዛት', 'msg.notes': 'ማስታወሻ', 'msg.offer': 'ቅናሽ',
@@ -86,14 +86,14 @@ export const STRINGS = {
     'c.text': 'ለማዘዝ፣ ዋጋ ለመጠየቅ ወይም ቀጠሮ ለመያዝ ይጻፉልን።',
     'c.whatsapp': 'ዋትስአፕ', 'c.telegram': 'ቴሌግራም', 'c.phone': 'ይደውሉልን', 'c.instagram': 'ኢንስታግራም',
     'c.visit': 'ይጎብኙን', 'c.hours': 'የሥራ ሰዓት', 'c.soon': 'በቅርቡ',
-    'footer.rights': 'በአዲስ አበባ በልክ የሚሰፋ።', 'footer.sketch': 'ምስሎቹ የንድፍ ሥዕሎች ናቸው።',
+    'footer.rights': 'በአዲስ አበባ በልክ የሚሰፋ።', 'footer.sketch': 'ልብሶቹ ከኤርላክ ሥራ ፎቶዎች በAI ተሠርተው በማኒኩዊን ላይ ይታያሉ። የገና አልባሳት እና “የንድፍ ሐሳብ” የሚል ምልክት ያላቸው አዲስ ሐሳቦች ናቸው።',
   },
 };
 
 // "Make it yours" — changing a design.
 Object.assign(STRINGS.en, {
   'b.s2c': 'Make it yours',
-  'b.customText': 'Change any detail and watch the sketch change with you.',
+  'b.customText': 'Change any detail. Your changes are written into the order.',
   'b.noCustom': 'For this style, write the changes you would like in the notes — we will make it your way.',
   'b.trims': 'Tibeb colours', 'b.asShown': 'As shown',
   'b.ownIdea': 'Have your own design? Describe it in the notes, send your order, then attach your picture or sketch in the chat.',
@@ -107,7 +107,7 @@ Object.assign(STRINGS.en, {
 });
 Object.assign(STRINGS.am, {
   'b.s2c': 'የራስዎ ያድርጉት',
-  'b.customText': 'ማንኛውንም ዝርዝር ይቀይሩ፤ ሥዕሉ አብሮ ይቀየራል።',
+  'b.customText': 'ማንኛውንም ዝርዝር ይቀይሩ፤ ለውጦችዎ በትዕዛዙ ውስጥ ይጻፋሉ።',
   'b.noCustom': 'ለዚህ ዘይቤ የሚፈልጉትን ለውጥ በማስታወሻው ይጻፉ — እንደፈለጉት እንሰራዋለን።',
   'b.trims': 'የጥበብ ቀለሞች', 'b.asShown': 'እንደሚታየው',
   'b.ownIdea': 'የራስዎ ንድፍ አለዎት? በማስታወሻው ይግለጹት፣ ትዕዛዙን ይላኩ፣ ከዚያ ፎቶውን ወይም ሥዕሉን በቻቱ ውስጥ ያያይዙ።',
@@ -118,4 +118,40 @@ Object.assign(STRINGS.am, {
   'o.places': 'ጥበብ የሚገባበት', 'o.netela': 'ነጠላ',
   'pl.hem': 'ከታች', 'pl.front': 'ፊት ለፊት', 'pl.waist': 'ወገብ', 'pl.neck': 'አንገት', 'pl.cuffs': 'የእጅጌ ጫፍ', 'pl.collar': 'ኮሌታ',
   'o.with': 'ከነጠላ ጋር', 'msg.design': 'ንድፍ', 'msg.trims': 'የጥበብ ቀለሞች', 'msg.noTibeb': 'ያለ ጥበብ',
+});
+
+// Christmas looks, new style choices and the pencil.
+Object.assign(STRINGS.en, {
+  'cat.christmas': 'Christmas',
+  'x.eyebrow': 'Christmas & Genna', 'x.title': 'Choose your Christmas look',
+  'x.text': 'Tap the outfit you love. We make it in your size, and you can change the colour and details.',
+  'o.square': 'Square', 'o.three': '¾ sleeves', 'o.puff': 'Puff', 'o.mermaid': 'Mermaid',
+  'o.style': 'Decoration', 'o.tibeb': 'Woven tibeb', 'o.em': 'Embroidery', 'o.flower': 'Flowers', 'o.cross': 'Crosses',
+  'o.places': 'Decoration on', 'msg.noTibeb': 'no decoration', 'b.trims': 'Decoration colours', 'msg.trims': 'Decoration colours',
+  'b.changes': 'Your changes', 'b.noteSame': 'The picture stays the same. We will sew it with your changes.',
+  'card.idea': 'Design idea', 'o.without': 'Without netela', 'pl.pocket': 'Pocket', 'msg.changesDress': 'Changes to the dress',
+  'b.ownIdea': 'Have your own idea? Use the pencil to draw it, or describe it in the notes.',
+  'd.open': '✎ Draw on it', 'd.edit': '✎ Edit my drawing', 'd.send': 'Share or save my drawing',
+  'd.title': 'Draw your idea', 'd.cancel': 'Cancel', 'd.done': 'Done', 'd.erase': 'Eraser', 'd.undo': 'Undo', 'd.redo': 'Redo', 'd.clear': 'Clear',
+  'd.onDesign': 'On this design', 'd.blank': 'Empty mannequin', 'd.colour': 'Colour', 'd.own': 'Choose another colour', 'd.size': 'Pencil size',
+  'd.saved': 'Drawing saved. Attach it in the chat.', 'd.fail': 'Sorry, the drawing could not be saved. Please try again.',
+  'msg.drawing': 'My drawing', 'msg.drawingYes': 'yes, I will attach it', 'msg.drawingBlank': 'my own design, I will attach it',
+  'toast.attach': 'Please attach your drawing in the chat too.',
+});
+Object.assign(STRINGS.am, {
+  'cat.christmas': 'ገና',
+  'x.eyebrow': 'የገና በዓል', 'x.title': 'የገና ልብስዎን ይምረጡ',
+  'x.text': 'የወደዱትን ልብስ ይንኩ። በልክዎ እንሰራዋለን፤ ቀለሙን እና ዝርዝሩን መቀየር ይችላሉ።',
+  'o.square': 'አራት ማዕዘን', 'o.three': '¾ እጅጌ', 'o.puff': 'የተነፋ', 'o.mermaid': 'ሜርሜድ',
+  'o.style': 'ጌጥ', 'o.tibeb': 'የተሸመነ ጥበብ', 'o.em': 'ጥልፍ', 'o.flower': 'አበቦች', 'o.cross': 'መስቀሎች',
+  'o.places': 'ጌጡ የሚገባበት', 'msg.noTibeb': 'ያለ ጌጥ', 'b.trims': 'የጌጥ ቀለሞች', 'msg.trims': 'የጌጥ ቀለሞች',
+  'b.changes': 'የእርስዎ ለውጦች', 'b.noteSame': 'ፎቶው አይቀየርም። በለውጦችዎ መሠረት እንሰፋዋለን።',
+  'card.idea': 'የንድፍ ሐሳብ', 'o.without': 'ያለ ነጠላ', 'pl.pocket': 'ኪስ', 'msg.changesDress': 'የቀሚሱ ለውጦች',
+  'b.ownIdea': 'የራስዎ ሐሳብ አለዎት? በእርሳሱ ይሳሉት ወይም በማስታወሻው ይግለጹት።',
+  'd.open': '✎ ይሳሉበት', 'd.edit': '✎ ሥዕሌን አስተካክል', 'd.send': 'ሥዕሌን ላክ ወይም አስቀምጥ',
+  'd.title': 'ሐሳብዎን ይሳሉ', 'd.cancel': 'ተው', 'd.done': 'ጨርሻለሁ', 'd.erase': 'ላጲስ', 'd.undo': 'መልስ', 'd.redo': 'ድገም', 'd.clear': 'አጥፋ',
+  'd.onDesign': 'በዚህ ንድፍ ላይ', 'd.blank': 'ባዶ ማኒኩዊን', 'd.colour': 'ቀለም', 'd.own': 'ሌላ ቀለም ይምረጡ', 'd.size': 'የእርሳስ ውፍረት',
+  'd.saved': 'ሥዕሉ ተቀምጧል። በቻቱ ውስጥ ያያይዙት።', 'd.fail': 'ይቅርታ፣ ሥዕሉን ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።',
+  'msg.drawing': 'የእኔ ሥዕል', 'msg.drawingYes': 'አለ፣ አያይዘዋለሁ', 'msg.drawingBlank': 'የራሴ ንድፍ፣ አያይዘዋለሁ',
+  'toast.attach': 'እባክዎ ሥዕልዎንም በቻቱ ውስጥ ያያይዙ።',
 });

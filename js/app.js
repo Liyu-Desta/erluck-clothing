@@ -1,6 +1,6 @@
-import { art } from './illustrations.js';
 import { STRINGS } from './i18n.js';
-import { CONTACT, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS } from './data.js';
+import { CONTACT, CATEGORIES, OFFERS, FABRICS, COLOURS, TRIMS, DESIGNS, LOOKS } from './data.js';
+import { makePad, strokesCanvas, toPng } from './pencil.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -9,6 +9,12 @@ let lang = localStorage.getItem('erluck-lang') || 'en';
 const t = (k) => STRINGS[lang][k] ?? STRINGS.en[k] ?? k;
 const L = (o) => (o && (o[lang] ?? o.en)) || '';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const photo = (src, label, lazy = false) => `<img src="${src}" alt="${esc(label)}"${lazy ? ' loading="lazy"' : ''} width="720" height="960">`;
+const pic = (d, lazy = true) => photo(d.photo, L(d.name), lazy);
+const MANNEQUIN = 'images/mannequin.webp';
+const catText = (d) => t('cat.' + d.cat) + (d.idea ? ' · ' + t('card.idea') : '');
+const SHOWN = CATEGORIES.filter((c) => c !== 'christmas'); // Christmas looks have their own section
 
 // ---------- offers ----------
 const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -25,36 +31,37 @@ function priceHtml(d) {
 }
 
 // ---------- state ----------
-const state = { filter: 'all', bCat: 'cultural', design: DESIGNS[0].id, fabric: null, colour: null, trim: null, size: 'M', opts: null };
+const state = { filter: 'all', bCat: 'cultural', design: DESIGNS[0].id, fabric: null, colour: null, trim: null, size: 'M', opts: null, start: '', strokes: [], blank: false };
 const design = () => DESIGNS.find((d) => d.id === state.design);
 
 // ---------- "make it yours": the options a client can change ----------
-const figs = (a) => a.figures || [a];
-const custFig = (a) => figs(a).find((f) => f.garment === 'dress') || figs(a).find((f) => f.garment === 'shirt');
 const GROUPS = {
-  dress: { neck: ['round', 'v', 'off'], sleeve: ['long', 'short', 'none'], length: ['maxi', 'midi', 'knee'], skirt: ['aline', 'straight', 'ruffle'] },
-  shirt: { sleeve: ['long', 'short'] },
+  dress: { neck: ['round', 'v', 'square', 'off'], sleeve: ['long', 'three', 'puff', 'short', 'none'], length: ['maxi', 'midi', 'knee'], skirt: ['aline', 'straight', 'ruffle', 'mermaid'], style: ['tibeb', 'em', 'flower', 'cross'] },
+  shirt: { sleeve: ['long', 'short'], style: ['tibeb', 'em', 'flower', 'cross'] },
 };
-const PLACES = { dress: ['hem', 'front', 'waist', 'neck', 'cuffs'], shirt: ['front', 'collar', 'cuffs'] };
+const PLACES = { dress: ['hem', 'front', 'waist', 'neck', 'cuffs'], shirt: ['front', 'collar', 'pocket', 'cuffs'] };
 
 function initOpts(d) {
-  const f = custFig(d.art);
-  state.opts = f ? {
-    garment: f.garment, neck: f.neck, sleeve: f.sleeve || 'long', length: f.length, skirt: f.skirt,
+  const f = d.base;
+  state.opts = f?.garment ? {
+    garment: f.garment, neck: f.neck, sleeve: f.sleeve || 'long', length: f.length, skirt: f.skirt || 'aline', style: f.style || 'tibeb',
     places: [...(f.places || [])], netela: !!f.netela,
   } : null;
   state.trim = null;
+  state.start = structuredClone(state.opts);
 }
 initOpts(design());
 
-function optionsText() {
-  const o = state.opts;
-  if (!o) return '';
-  const parts = Object.keys(GROUPS[o.garment]).map((g) => t('o.' + o[g]) +
-    ((g === 'sleeve' && o[g] !== 'none') || (g === 'neck' && o[g] === 'round') ? ' ' + t('o.' + g).toLowerCase() : ''));
-  if (o.garment === 'dress' && o.netela) parts.push(t('o.with'));
-  parts.push(o.places.length ? `${t('o.places')}: ${o.places.map((p) => t('pl.' + p).toLowerCase()).join(lang === 'am' ? '፣ ' : ', ')}` : t('msg.noTibeb'));
-  return parts.join(' · ');
+// Only what the client changed, so ERLuck sees at once what is different from the picture.
+function changes() {
+  const o = state.opts, was = state.start, list = [];
+  if (!o) return list;
+  for (const g of Object.keys(GROUPS[o.garment])) if (o[g] !== was[g]) list.push(`${t('o.' + g)}: ${t('o.' + o[g])}`);
+  if ([...o.places].sort().join() !== [...was.places].sort().join()) {
+    list.push(o.places.length ? `${t('o.places')}: ${o.places.map((p) => t('pl.' + p).toLowerCase()).join(lang === 'am' ? '፣ ' : ', ')}` : t('msg.noTibeb'));
+  }
+  if (o.netela !== was.netela) list.push(t(o.netela ? 'o.with' : 'o.without'));
+  return list;
 }
 
 // ---------- render: static text ----------
@@ -82,20 +89,20 @@ function renderOffers() {
 }
 
 function renderChips() {
-  const cats = ['all', ...CATEGORIES.filter((c) => DESIGNS.some((d) => d.cat === c))];
+  const cats = ['all', ...SHOWN.filter((c) => DESIGNS.some((d) => d.cat === c))];
   $('#chips').innerHTML = cats.map((c) =>
     `<button class="chip ${state.filter === c ? 'is-on' : ''}" role="tab" aria-selected="${state.filter === c}" data-filter="${c}">${t('cat.' + c)}</button>`).join('');
 }
 
 function renderGrid() {
-  const list = DESIGNS.filter((d) => state.filter === 'all' || d.cat === state.filter);
+  const list = DESIGNS.filter((d) => d.cat !== 'christmas' && (state.filter === 'all' || d.cat === state.filter));
   $('#grid').innerHTML = list.map((d) => {
     const o = offerFor(d);
     return `<article class="card reveal" data-id="${d.id}">
-      <button class="card__art" data-details="${d.id}" aria-label="${esc(L(d.name))}">${art(d.art, L(d.name))}
+      <button class="card__art" data-details="${d.id}" aria-label="${esc(L(d.name))}">${pic(d)}
         ${o ? `<span class="badge">−${o.percent}%</span>` : ''}</button>
       <div class="card__body">
-        <p class="card__cat">${t('cat.' + d.cat)}</p>
+        <p class="card__cat">${catText(d)}</p>
         <h3>${esc(L(d.name))}</h3>
         <p class="card__price">${priceHtml(d)}</p>
         <div class="card__actions">
@@ -106,6 +113,18 @@ function renderGrid() {
     </article>`;
   }).join('');
   observe();
+}
+
+function renderLooks() {
+  $('#looks').innerHTML = LOOKS.map((g) => `
+    <div class="look reveal">
+      <h3>${esc(L(g.name))}</h3>
+      <div class="look__scroll"><div class="look__pic">
+        <img src="${g.photo}" alt="${esc(L(g.name))}" loading="lazy" width="1344" height="756">
+        ${g.items.map((it, i) => `<button type="button" class="look__hit" style="left:${it.x}%" data-details="look-${g.id}${i + 1}" aria-label="${esc(L(it.name))}"><span>${i + 1}</span></button>`).join('')}
+      </div></div>
+      <ol class="look__list">${g.items.map((it, i) => `<li><button type="button" data-details="look-${g.id}${i + 1}"><b>${i + 1}</b>${esc(L(it.name))}</button></li>`).join('')}</ol>
+    </div>`).join('');
 }
 
 function renderFabrics() {
@@ -131,12 +150,11 @@ function renderContact() {
     ['phone', CONTACT.phone && `tel:${CONTACT.phone.replace(/\s/g, '')}`, CONTACT.phone],
     ['instagram', CONTACT.instagram && `https://www.instagram.com/${CONTACT.instagram}/`, CONTACT.instagram && '@' + CONTACT.instagram],
   ];
-  const links = items.map(([k, href, label]) => href
-    ? `<a class="contact__item reveal" href="${href}" target="_blank" rel="noopener">${icon(k)}<b>${t('c.' + k)}</b><span>${esc(label)}</span></a>`
-    : `<div class="contact__item contact__item--off reveal">${icon(k)}<b>${t('c.' + k)}</b><span>${t('c.soon')}</span></div>`).join('');
+  const links = items.filter(([, href]) => href).map(([k, href, label]) =>
+    `<a class="contact__item reveal" href="${href}" target="_blank" rel="noopener">${icon(k)}<b>${t('c.' + k)}</b><span>${esc(label)}</span></a>`).join('');
   $('#contactGrid').innerHTML = links +
-    `<div class="contact__item reveal">${icon('pin')}<b>${t('c.visit')}</b><span>${esc(L(CONTACT.location))}</span></div>
-     <div class="contact__item reveal">${icon('clock')}<b>${t('c.hours')}</b><span>${esc(L(CONTACT.hours))}</span></div>`;
+    `<div class="contact__item reveal">${icon('pin')}<b>${t('c.visit')}</b><span>${esc(L(CONTACT.location))}</span></div>` + (CONTACT.hours ? `
+     <div class="contact__item reveal">${icon('clock')}<b>${t('c.hours')}</b><span>${esc(L(CONTACT.hours))}</span></div>` : '');
 }
 
 // ---------- builder ----------
@@ -146,22 +164,22 @@ function renderBuilder() {
     `<button type="button" class="chip ${state.bCat === c ? 'is-on' : ''}" data-bcat="${c}">${t('cat.' + c)}</button>`).join('');
   $('#bStyles').innerHTML = DESIGNS.filter((d) => d.cat === state.bCat).map((d) => `
     <button type="button" class="style ${state.design === d.id ? 'is-on' : ''}" data-style="${d.id}">
-      ${art(d.art, L(d.name))}<span>${esc(L(d.name))}</span></button>`).join('');
+      ${pic(d)}<span>${esc(L(d.name))}</span></button>`).join('');
   const d = design();
   const fabrics = [...d.fabrics.map((id) => FABRICS.find((f) => f.id === id)), ...FABRICS.filter((f) => !d.fabrics.includes(f.id))];
   if (!state.fabric || !FABRICS.some((f) => f.id === state.fabric)) state.fabric = d.fabrics[0];
   $('#bFabrics').innerHTML = fabrics.map((f) => `
     <button type="button" class="fab ${state.fabric === f.id ? 'is-on' : ''}" data-fabric="${f.id}">
       <i style="--sw:${f.swatch}"></i>${esc(L(f.name))}${d.fabrics.includes(f.id) ? ' <small>★</small>' : ''}</button>`).join('');
-  $('#bColours').innerHTML = [{ id: null, hex: d.art.main || (d.art.figures && d.art.figures[0].main), name: { en: 'As shown', am: 'እንደሚታየው' } }, ...COLOURS].map((c) => `
+  $('#bColours').innerHTML = [{ id: null, hex: d.base ? d.base.main : 'linear-gradient(135deg,#b3202c 50%,#f7f1e6 50%)', name: { en: 'As shown', am: 'እንደሚታየው' } }, ...COLOURS].map((c) => `
     <button type="button" class="swatch ${state.colour === c.id ? 'is-on' : ''}" data-colour="${c.id ?? ''}" title="${esc(L(c.name))}">
       <i style="--sw:${c.hex}"></i><span>${esc(L(c.name))}</span></button>`).join('');
   $('#bSizes').innerHTML = [...SIZES, 'own'].map((s) => `
     <button type="button" class="size ${state.size === s ? 'is-on' : ''}" data-size="${s}">${s === 'own' ? t('b.own') : s}</button>`).join('');
   $('#bMeasures').hidden = state.size !== 'own';
   renderOpts();
-  const asShown = custFig(d.art)?.trim || (d.art.figures ? d.art.figures[0].trim : d.art.trim);
-  $('#bTrims').innerHTML = [{ id: null, colours: asShown, name: { en: t('b.asShown'), am: t('b.asShown') } }, ...TRIMS].map((tr) => `
+  $('#bTrims').hidden = $('#bTrimsLabel').hidden = !state.opts;
+  if (state.opts) $('#bTrims').innerHTML = [{ id: null, colours: d.base.trim, name: { en: t('b.asShown'), am: t('b.asShown') } }, ...TRIMS].map((tr) => `
     <button type="button" class="trim ${state.trim === tr.id ? 'is-on' : ''}" data-trim="${tr.id ?? ''}">
       <i>${tr.colours.map((c) => `<b style="background:${c}"></b>`).join('')}</i>${esc(L(tr.name))}</button>`).join('');
   renderPreview();
@@ -182,23 +200,9 @@ function renderOpts() {
   $('#bOpts').innerHTML = html;
 }
 
-function previewSpec() {
-  const d = design();
-  const c = COLOURS.find((x) => x.id === state.colour);
-  const tr = TRIMS.find((x) => x.id === state.trim);
-  const o = state.opts;
-  const tweak = (f) => {
-    const g = { ...f };
-    if (c) g.main = c.hex;
-    if (tr) g.trim = tr.colours;
-    if (o && f.garment === o.garment) {
-      Object.assign(g, { sleeve: o.sleeve, places: o.places });
-      if (o.garment === 'dress') Object.assign(g, { neck: o.neck, length: o.length, skirt: o.skirt, netela: o.netela });
-    }
-    return g;
-  };
-  return d.art.figures ? { ...d.art, figures: d.art.figures.map(tweak) } : tweak(d.art);
-}
+// What the client is looking at: the design's picture or an empty mannequin.
+const baseSrc = () => (state.blank ? MANNEQUIN : design().photo);
+const baseHtml = () => photo(baseSrc(), state.blank ? t('d.blank') : L(design().name));
 
 function formData() {
   const f = new FormData($('#orderForm'));
@@ -216,10 +220,11 @@ function orderLines() {
   return [
     [t('msg.style'), `${L(d.name)} (${t('cat.' + d.cat)})`],
     [t('msg.fabric'), L(fabric?.name)],
-    [t('msg.colour'), colour ? L(colour.name) : (lang === 'am' ? 'እንደሚታየው' : 'As shown')],
-    state.opts && [t('msg.design'), optionsText()],
+    [t('msg.colour'), colour ? L(colour.name) : t('b.asShown')],
+    state.opts && !state.blank && [t(d.cat === 'family' && changes().length ? 'msg.changesDress' : 'msg.design'), changes().join(' · ') || t('b.asShown')],
     state.trim && [t('msg.trims'), L(TRIMS.find((x) => x.id === state.trim).name)],
     [t('msg.size'), size],
+    state.strokes.length && [t('msg.drawing'), t(state.blank ? 'msg.drawingBlank' : 'msg.drawingYes')],
     o && [t('msg.offer'), L(o.title)],
     f.qty && f.qty !== '1' && [t('msg.qty'), f.qty],
     f.date && [t('msg.date'), f.date],
@@ -230,7 +235,15 @@ function orderLines() {
 }
 
 function renderPreview() {
-  $('#bArt').innerHTML = art(previewSpec(), L(design().name));
+  $('#bArt').innerHTML = baseHtml();
+  if (state.strokes.length) { const c = strokesCanvas(state.strokes); c.className = 'ink'; $('#bArt').append(c); }
+  const colour = COLOURS.find((x) => x.id === state.colour), trim = TRIMS.find((x) => x.id === state.trim);
+  const tags = state.blank ? [] : [...changes().map(esc),
+    ...(colour ? [`<i style="--sw:${colour.hex}"></i>${esc(L(colour.name))}`] : []),
+    ...(trim ? [`<i style="--sw:linear-gradient(90deg,${trim.colours.map((c, i) => `${c} ${i * 33.4}% ${(i + 1) * 33.4}%`).join(',')})"></i>${esc(L(trim.name))}`] : [])];
+  $('#bNote').innerHTML = tags.length ? `<b>${t('b.changes')}</b><span class="tags">${tags.map((x) => `<span>${x}</span>`).join('')}</span>${t('b.noteSame')}` : '';
+  $('#drawOpen').textContent = t(state.strokes.length ? 'd.edit' : 'd.open');
+  $('#drawSend').hidden = !state.strokes.length;
   $('#bSummary').innerHTML = orderLines().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   $('#sendWa').hidden = !CONTACT.whatsapp;
   $('#sendTg').hidden = !CONTACT.telegram;
@@ -261,6 +274,7 @@ function toast(msg) {
 
 function chooseDesign(id, scroll = true) {
   const d = DESIGNS.find((x) => x.id === id);
+  if (id !== state.design) Object.assign(state, { strokes: [], blank: false });
   Object.assign(state, { design: id, bCat: d.cat, fabric: d.fabrics[0], colour: null });
   initOpts(d);
   renderBuilder();
@@ -270,8 +284,8 @@ function chooseDesign(id, scroll = true) {
 // ---------- modal ----------
 function openModal(id) {
   const d = DESIGNS.find((x) => x.id === id);
-  $('#modalArt').innerHTML = art(d.art, L(d.name));
-  $('#modalCat').textContent = t('cat.' + d.cat);
+  $('#modalArt').innerHTML = pic(d, false);
+  $('#modalCat').textContent = catText(d);
   $('#modalTitle').textContent = L(d.name);
   $('#modalPrice').innerHTML = priceHtml(d) + (offerFor(d) ? ` <span class="badge badge--inline">−${offerFor(d).percent}%</span>` : '');
   $('#modalText').textContent = L(d.text);
@@ -282,6 +296,50 @@ function openModal(id) {
   $('.modal__close').focus();
 }
 function closeModal() { $('#modal').hidden = true; document.body.style.overflow = ''; }
+
+// ---------- the pencil ----------
+const INKS = ['#1f1a1a', '#b3202c', '#c9962e', '#146b70', '#2746a0', '#2f6b4f', '#d46a92', '#6a3d8f', '#ffffff'];
+const INK_SIZES = [5, 11, 24];
+const tool = { colour: INKS[0], size: INK_SIZES[1], erase: false };
+const pad = makePad($('#padInk'), tool, syncPad);
+let before = null; // how the drawing was when the pencil opened, for "Cancel"
+
+function syncPad() {
+  $('#padUndo').disabled = $('#padClear').disabled = !pad.strokes.length;
+  $('#padRedo').disabled = !pad.canRedo;
+}
+function renderPad() {
+  $('#padBase').innerHTML = baseHtml();
+  $('#padInks').innerHTML = INKS.map((c) => `<button type="button" class="ink-dot ${!tool.erase && tool.colour === c ? 'is-on' : ''}" data-ink="${c}" style="--sw:${c}" aria-label="${t('d.colour')} ${c}"></button>`).join('') +
+    `<label class="ink-dot ink-dot--own ${!tool.erase && !INKS.includes(tool.colour) ? 'is-on' : ''}" title="${t('d.own')}"><input type="color" id="padOwn" value="${tool.colour}" aria-label="${t('d.own')}"></label>`;
+  $('#padSizes').innerHTML = INK_SIZES.map((s, i) => `<button type="button" class="ink-size ${tool.size === s ? 'is-on' : ''}" data-inksize="${s}" aria-label="${t('d.size')} ${i + 1}"><i style="width:${5 + i * 6}px;height:${5 + i * 6}px"></i></button>`).join('') +
+    `<button type="button" class="size ${tool.erase ? 'is-on' : ''}" data-erase="1">${t('d.erase')}</button>`;
+  $('#padBases').innerHTML = [[false, 'd.onDesign'], [true, 'd.blank']].map(([v, k]) => `<button type="button" class="size ${state.blank === v ? 'is-on' : ''}" data-base="${v ? 1 : 0}">${t(k)}</button>`).join('');
+}
+function openPad() {
+  before = { strokes: [...state.strokes], blank: state.blank };
+  $('#pad').hidden = false; document.body.style.overflow = 'hidden';
+  renderPad(); pad.set(state.strokes); $('#padDone').focus();
+}
+function closePad(keep) {
+  if (keep) { state.strokes = [...pad.strokes]; if (!state.strokes.length) state.blank = false; }
+  else Object.assign(state, before);
+  $('#pad').hidden = true; document.body.style.overflow = '';
+  renderPreview(); $('#drawOpen').focus();
+}
+// Shares the drawing from a phone, or saves it on a computer.
+async function sendDrawing() {
+  let blob;
+  try { blob = await toPng(baseSrc(), state.strokes); } catch { toast(t('d.fail')); return; }
+  const file = new File([blob], 'my-erluck-design.png', { type: 'image/png' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast(t('d.saved'));
+}
 
 // ---------- reveal on scroll ----------
 const io = 'IntersectionObserver' in window
@@ -297,6 +355,7 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const ds = b.dataset;
   if (ds.filter) { state.filter = ds.filter; renderChips(); renderGrid(); }
+  else if (ds.offer === 'christmas') $('#christmas').scrollIntoView({ behavior: 'smooth' });
   else if (ds.offer) { state.filter = ds.offer; renderChips(); renderGrid(); $('#collection').scrollIntoView({ behavior: 'smooth' }); }
   else if (ds.details) openModal(ds.details);
   else if (ds.order) { closeModal(); chooseDesign(ds.order); }
@@ -318,12 +377,23 @@ document.addEventListener('click', async (e) => {
   else if (ds.fabric) { state.fabric = ds.fabric; renderBuilder(); }
   else if ('colour' in ds) { state.colour = ds.colour || null; renderBuilder(); }
   else if (ds.size) { state.size = ds.size; renderBuilder(); }
+  else if (b.id === 'drawOpen') openPad();
+  else if (b.id === 'drawSend') sendDrawing();
+  else if (ds.ink) { Object.assign(tool, { colour: ds.ink, erase: false }); renderPad(); }
+  else if (ds.inksize) { tool.size = +ds.inksize; renderPad(); }
+  else if (ds.erase) { tool.erase = !tool.erase; renderPad(); }
+  else if (ds.base) { state.blank = ds.base === '1'; renderPad(); }
+  else if (b.id === 'padUndo') pad.undo();
+  else if (b.id === 'padRedo') pad.redo();
+  else if (b.id === 'padClear') pad.clear();
+  else if (b.id === 'padDone') closePad(true);
+  else if (b.id === 'padCancel') closePad(false);
   else if ('close' in ds) closeModal();
   else if (b.id === 'sendWa') { if (valid()) window.open(`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message())}`, '_blank', 'noopener'); }
   else if (b.id === 'sendTg') {
     if (!valid()) return;
-    await copy(message()); toast(t('toast.copied'));
-    window.open(`https://t.me/${CONTACT.telegram}`, '_blank', 'noopener');
+    copy(message()); toast(t(state.strokes.length ? 'toast.attach' : 'toast.copied'));
+    window.open(`https://t.me/${CONTACT.telegram}?text=${encodeURIComponent(message())}`, '_blank', 'noopener');
   }
   else if (b.id === 'sendCopy') {
     if (!valid()) return;
@@ -340,17 +410,23 @@ document.addEventListener('click', async (e) => {
 });
 
 $('#orderForm').addEventListener('input', renderPreview);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('#pad').hidden) closePad(false); else if (!$('#modal').hidden) closeModal();
+});
+$('#padInks').addEventListener('input', (e) => { if (e.target.id === 'padOwn') Object.assign(tool, { colour: e.target.value, erase: false }); });
+$('#padInks').addEventListener('change', (e) => { if (e.target.id === 'padOwn') renderPad(); });
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 10), { passive: true });
 
 function renderAll() {
-  applyText(); renderOffers(); renderChips(); renderGrid(); renderFabrics(); renderContact(); renderBuilder();
+  applyText(); renderOffers(); renderChips(); renderGrid(); renderLooks(); renderFabrics(); renderContact(); renderBuilder();
   observe();
 }
 
 // Hero and about pictures
-$('#heroArt').innerHTML = art(DESIGNS.find((d) => d.id === 'tibeb-grace').art, 'Tibeb Grace');
-$('#heroArt2').innerHTML = art(DESIGNS.find((d) => d.id === 'blush-shoulder').art, 'Blush Off-Shoulder');
-$('#aboutArt').innerHTML = art(DESIGNS.find((d) => d.id === 'cocoa-family').art, 'Cocoa Couple Set');
+$('#heroArt').innerHTML = photo('images/collection/teal-wedding.webp', 'Teal Bridal Kemis');
+$('#heroArt2').innerHTML = photo('images/collection/geometric.webp', 'Colours of Joy');
+$('#aboutArt').innerHTML = photo('images/collection/black-gold-couple.webp', 'Black & Gold Couple');
 $('#year').textContent = new Date().getFullYear();
+$('#christmas').hidden = !activeOffers.some((o) => o.categories.includes('christmas'));
 renderAll();

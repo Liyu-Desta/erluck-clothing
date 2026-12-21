@@ -3,11 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ERLuck Clothing — Made to measure in Addis Ababa</title>
+  <title>ERLuck Clothing — Habesha dresses &amp; suits made to measure in Addis Ababa</title>
   <meta name="description" content="Habesha dresses, matching family sets, suits and everyday clothes, made to measure in Addis Ababa.">
   <meta name="theme-color" content="#4a1520">
-  <!-- Preview only: keep search engines away until ERLuck approves the site. -->
-  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://liyu-desta.github.io/erluck-clothing/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ERLuck Clothing">
+  <meta property="og:title" content="ERLuck Clothing — Habesha dresses &amp; suits made to measure in Addis Ababa">
+  <meta property="og:description" content="Habesha dresses, matching family sets, suits and everyday clothes, made to measure in Addis Ababa.">
+  <meta property="og:url" content="https://liyu-desta.github.io/erluck-clothing/">
+  <meta property="og:image" content="https://liyu-desta.github.io/erluck-clothing/images/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ClothingStore",
+  "name": "ERLuck Clothing",
+  "url": "https://liyu-desta.github.io/erluck-clothing/",
+  "image": "https://liyu-desta.github.io/erluck-clothing/images/share.jpg",
+  "description": "Habesha dresses, matching family sets, suits and everyday clothes, made to measure in Addis Ababa.",
+  "telephone": "+251934128710",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Addis Ababa",
+    "addressCountry": "ET"
+  },
+  "sameAs": [
+    "https://www.instagram.com/solomonersame/",
+    "https://t.me/SOLERSI"
+  ]
+}
+  </script>
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,6 +89,17 @@
 
     <section class="offers" id="offers"></section>
 
+    <section class="section christmas" id="christmas">
+      <div class="wrap">
+        <div class="head reveal">
+          <p class="eyebrow" data-i18n="x.eyebrow"></p>
+          <h2 data-i18n="x.title"></h2>
+          <p class="lead" data-i18n="x.text"></p>
+        </div>
+        <div class="looks" id="looks"></div>
+      </div>
+    </section>
+
     <section class="section" id="collection">
       <div class="wrap">
         <div class="head reveal">
@@ -113,7 +152,7 @@
             <fieldset>
               <legend><span>4</span><b data-i18n="b.s3"></b></legend>
               <div class="swatches" id="bColours"></div>
-              <p class="opt__label" data-i18n="b.trims"></p>
+              <p class="opt__label" id="bTrimsLabel" data-i18n="b.trims"></p>
               <div class="trims" id="bTrims"></div>
             </fieldset>
             <fieldset>
@@ -144,12 +183,17 @@
           <aside class="builder__preview">
             <div class="sticky">
               <div class="arch arch--preview" id="bArt"></div>
+              <p class="preview__note" id="bNote"></p>
+              <div class="draw">
+                <button class="btn btn--small" type="button" id="drawOpen"></button>
+                <button class="btn btn--ghost btn--small" type="button" id="drawSend" hidden data-i18n="d.send"></button>
+              </div>
               <h3 data-i18n="b.summary"></h3>
               <dl class="summary" id="bSummary"></dl>
               <p class="error" id="bError" hidden data-i18n="b.need"></p>
               <div class="send">
                 <button class="btn btn--wa" type="button" id="sendWa" data-i18n="b.whatsapp"></button>
-                <button class="btn btn--ghost" type="button" id="sendTg" data-i18n="b.telegram"></button>
+                <button class="btn" type="button" id="sendTg" data-i18n="b.telegram"></button>
                 <button class="btn btn--ghost" type="button" id="sendCopy" data-i18n="b.copy"></button>
               </div>
             </div>
@@ -216,6 +260,23 @@
         <ul class="tags" id="modalFabrics"></ul>
         <button class="btn" type="button" id="modalOrder" data-i18n="modal.customise"></button>
       </div>
+    </div>
+  </div>
+
+  <div class="pad" id="pad" role="dialog" aria-modal="true" aria-labelledby="padTitle" hidden>
+    <div class="pad__bar">
+      <button class="link" type="button" id="padCancel" data-i18n="d.cancel"></button>
+      <b id="padTitle" data-i18n="d.title"></b>
+      <button class="btn btn--small" type="button" id="padDone" data-i18n="d.done"></button>
+    </div>
+    <div class="pad__stage"><div class="pad__paper"><div id="padBase"></div><canvas id="padInk"></canvas></div></div>
+    <div class="pad__tools">
+      <div class="pad__row" id="padInks"></div>
+      <div class="pad__row"><span class="pad__group" id="padSizes"></span>
+        <button class="size" type="button" id="padUndo" data-i18n="d.undo"></button>
+        <button class="size" type="button" id="padRedo" data-i18n="d.redo"></button>
+        <button class="size" type="button" id="padClear" data-i18n="d.clear"></button></div>
+      <div class="pad__row" id="padBases"></div>
     </div>
   </div>
 

@@ -1,29 +1,28 @@
 // All shop content lives here, so it can be changed without touching the design.
-// Everything marked EXAMPLE must be confirmed by ERLuck before the site goes public.
 
 export const CONTACT = {
-  // Fill these in with ERLuck's real details. Empty = the button is hidden.
+  // ERLuck's public contact details. Empty = not shown.
   whatsapp: '', // international format, digits only, e.g. 2519XXXXXXXX
-  telegram: '', // username without @
-  phone: '', // e.g. +251 9XX XXX XXX
+  telegram: 'SOLERSI', // username without @
+  phone: '+251 93 412 8710', // e.g. +251 9XX XXX XXX
   instagram: 'solomonersame',
   location: { en: 'Addis Ababa, Ethiopia', am: 'አዲስ አበባ፣ ኢትዮጵያ' },
-  hours: { en: 'Mon – Sat, 9:00 – 18:00', am: 'ሰኞ – ቅዳሜ፣ 3:00 – 12:00' },
+  hours: null, // e.g. { en: 'Mon – Sat, 9:00 – 18:00', am: '...' }
 };
 
-export const CATEGORIES = ['cultural', 'dresses', 'family', 'suits', 'shirts', 'trousers', 'kids', 'holiday'];
+export const CATEGORIES = ['cultural', 'dresses', 'family', 'suits', 'shirts', 'trousers', 'kids', 'holiday', 'christmas'];
 
-// EXAMPLE offer. Ethiopian Christmas (Genna) is on 7 January.
+// Ethiopian Christmas (Genna) is on 7 January.
 export const OFFERS = [
   {
     id: 'genna',
     percent: 20,
-    categories: ['holiday'],
+    categories: ['christmas'],
     ends: '2027-01-07',
-    title: { en: 'Genna collection — 20% off', am: 'የገና ስብስብ — 20% ቅናሽ' },
+    title: { en: 'Christmas looks — 20% off', am: 'የገና አልባሳት — 20% ቅናሽ' },
     text: {
-      en: 'Celebrate Christmas in a made-to-measure holiday outfit. Order before Genna on 7 January.',
-      am: 'ገናን በልክዎ በተሰፋ የበዓል ልብስ ያክብሩ። ከገና በፊት ይዘዙ።',
+      en: 'Choose your Christmas look and we will make it to your measurements. Order before Genna on 7 January.',
+      am: 'የገና ልብስዎን ይምረጡ፤ በልክዎ እንሰፋዋለን። ከገና በፊት ይዘዙ።',
     },
   },
 ];
@@ -70,67 +69,117 @@ export const COLOURS = [
   { id: 'charcoal', hex: '#3b3c42', name: { en: 'Charcoal', am: 'ግራጫ' } },
 ];
 
-const GREEN_GOLD = ['#2f6b4f', '#c9a24a', '#8b2335'];
-const ROSE = ['#e7b8b0', '#b2606a', '#f8efe9'];
-const GOLD = ['#7a5a2a', '#d3b06a', '#f3e3bd'];
-const MINT = ['#7fbfa8', '#ffffff', '#3f8a72'];
-
-// EXAMPLE designs, drawn in the styles ERLuck shows on Instagram.
+// ERLuck's collection. `photo` is the picture, `base` lists the details in that picture, which are
+// the starting choices when a client makes changes. `idea: true` marks a new design idea that is
+// not taken from a photo of ERLuck's work.
 // price: null shows "Price on request". Add a number (ETB) to show a starting price.
 export const DESIGNS = [
-  { id: 'tibeb-grace', cat: 'cultural', price: null, fabrics: ['shemma', 'chiffon'],
-    art: { garment: 'dress', neck: 'round', sleeve: 'long', length: 'maxi', skirt: 'aline', places: ['hem', 'front', 'cuffs', 'neck'], main: '#fbf7ef', trim: GREEN_GOLD },
-    name: { en: 'Tibeb Grace', am: 'ጥበብ ግሬስ' },
-    text: { en: 'A long-sleeved Habesha dress with a woven tibeb border at the hem, down the front and on the cuffs.', am: 'ከታች፣ ከፊት ለፊት እና በእጅጌዎቹ ላይ ጥበብ ያለው ረጅም እጅጌ የሀበሻ ቀሚስ።' } },
-  { id: 'blush-shoulder', cat: 'dresses', price: null, fabrics: ['shemma', 'chiffon', 'satin'],
-    art: { garment: 'dress', neck: 'off', sleeve: 'none', length: 'maxi', skirt: 'aline', places: ['waist', 'hem'], main: '#fbf7ef', trim: ROSE },
-    name: { en: 'Blush Off-Shoulder', am: 'ብለሽ ኦፍ-ሾልደር' },
-    text: { en: 'An off-the-shoulder dress with a soft frill and a blush-pink woven band at the waist.', am: 'ትከሻ የሚገልጥ፣ በወገብ ላይ ሮዝ ጥበብ ያለው ቀሚስ።' } },
-  { id: 'cocoa-family', cat: 'family', price: null, fabrics: ['cotton', 'linen', 'shemma'],
-    art: { bg: ['#f6eee6', '#e7d5c6'], figures: [
-      { garment: 'dress', neck: 'round', sleeve: 'short', length: 'maxi', skirt: 'ruffle', style: 'em', places: ['front', 'neck'], main: '#6e4436', trim: GOLD, x: -62, s: 0.9 },
-      { garment: 'shirt', sleeve: 'long', places: ['front', 'cuffs', 'collar'], main: '#6e4436', pants: '#efe6d6', trim: GOLD, style: 'em', x: 62, s: 0.9 },
-    ] },
+  { id: 'teal-wedding', cat: 'cultural', price: null, photo: 'images/collection/teal-wedding.webp', fabrics: ['shemma', 'chiffon', 'satin'],
+    base: { garment: 'dress', neck: 'square', sleeve: 'puff', length: 'maxi', skirt: 'aline', places: ['hem', 'cuffs', 'neck'], main: '#fbf7ef', trim: ['#146b70', '#b8322f', '#d3b06a'] },
+    name: { en: 'Teal Bridal Kemis', am: 'የሙሽራ ቀሚስ' },
+    text: { en: 'A wedding dress with full sleeves and rich teal, red and gold embroidery from neckline to hem.', am: 'ከአንገት እስከ ታች በአረንጓዴ-ሰማያዊ፣ ቀይ እና ወርቃማ ጥልፍ ያጌጠ የሰርግ ቀሚስ።' } },
+  { id: 'geometric', cat: 'cultural', price: null, photo: 'images/collection/geometric.webp', fabrics: ['shemma', 'chiffon'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'three', length: 'maxi', skirt: 'aline', places: ['hem', 'cuffs'], main: '#fdfbf6', trim: ['#fdfbf6', '#2746a0', '#e8832a'] },
+    name: { en: 'Colours of Joy', am: 'የደስታ ቀለማት' },
+    text: { en: 'White cotton alive with bright geometric embroidery on the skirt and sleeves.', am: 'በቀሚሱ እና በእጅጌው ላይ በደማቅ ቀለማት የተጠለፈ ነጭ ቀሚስ።' } },
+  { id: 'black-gold-couple', cat: 'family', price: null, photo: 'images/collection/black-gold-couple.webp', fabrics: ['cotton', 'linen', 'shemma'],
+    base: { garment: 'dress', neck: 'square', sleeve: 'puff', length: 'maxi', skirt: 'mermaid', places: ['waist', 'cuffs'], main: '#f7efe0', trim: ['#1f1a14', '#c08a2a', '#1f1a14'] },
+    name: { en: 'Black & Gold Couple', am: 'ጥቁር እና ወርቃማ የጥንዶች' },
+    text: { en: 'A mermaid dress and a matching shirt and trousers in cream, finished with black and gold tibeb.', am: 'ሜርሜድ ቀሚስ እና የሚመሳሰል ሸሚዝ ከሱሪ ጋር፣ በጥቁር እና ወርቃማ ጥበብ።' } },
+  { id: 'rose-cross', cat: 'cultural', price: null, photo: 'images/collection/rose-cross.webp', fabrics: ['shemma', 'chiffon'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'long', length: 'maxi', skirt: 'aline', places: ['hem', 'cuffs', 'neck'], main: '#fbf7ef', trim: ['#d99a80', '#3e5a45', '#f3d5c5'] },
+    name: { en: 'Rose Cross Kemis', am: 'ሮዝ የመስቀል ቀሚስ' },
+    text: { en: 'A white Habesha dress with an embroidered cross and a wide rose-gold tibeb border.', am: 'የተጠለፈ መስቀል እና ሰፊ ሮዝ-ወርቃማ ጥበብ ያለው ነጭ የሀበሻ ቀሚስ።' } },
+  { id: 'rose-shoulder', cat: 'dresses', price: null, photo: 'images/collection/rose-shoulder.webp', fabrics: ['shemma', 'chiffon', 'satin'],
+    base: { garment: 'dress', neck: 'off', sleeve: 'none', length: 'maxi', skirt: 'aline', places: ['waist', 'hem', 'neck'], main: '#fbf7ef', trim: ['#b06a6c', '#ecd0c8', '#e3ae62'] },
+    name: { en: 'Rose Off-Shoulder', am: 'ሮዝ ትከሻ የሚገልጥ' },
+    text: { en: 'An off-the-shoulder dress with dusty-rose woven bands and a matching netela.', am: 'በሮዝ ጥበብ ያጌጠ ትከሻ የሚገልጥ ቀሚስ ከሚመሳሰል ነጠላ ጋር።' } },
+  { id: 'teal-cross', cat: 'holiday', price: null, photo: 'images/collection/teal-cross.webp', fabrics: ['shemma', 'chiffon', 'satin'],
+    base: { garment: 'dress', neck: 'square', sleeve: 'long', length: 'maxi', skirt: 'aline', style: 'cross', places: ['hem', 'cuffs', 'neck'], main: '#fbf7ef', trim: ['#0f7378', '#5cc4c0', '#c9a24a'] },
+    name: { en: 'Teal Cross Celebration', am: 'የመስቀል በዓል ቀሚስ' },
+    text: { en: 'Turquoise crosses and gold details on white. Made for graduations and holidays.', am: 'በነጭ ላይ የመስቀል እና የወርቃማ ጌጥ። ለምረቃ እና ለበዓል የሚሆን።' } },
+  { id: 'brown-couple', cat: 'family', price: null, photo: 'images/collection/brown-couple.webp', fabrics: ['linen', 'cotton'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'short', length: 'maxi', skirt: 'ruffle', style: 'em', places: ['front', 'neck'], main: '#573037', trim: ['#573037', '#c9a24a', '#f3e3bd'] },
     name: { en: 'Cocoa Couple Set', am: 'የጥንዶች ቡናማ ስብስብ' },
-    text: { en: 'Matching outfits for two: a ruffled maxi dress and a shirt, both with gold embroidery down the front.', am: 'ለሁለት የሚመሳሰል: ከታች ሽንሽን ያለው ረጅም ቀሚስ እና ሸሚዝ፣ ሁለቱም በወርቃማ ጥልፍ።' } },
-  { id: 'mint-celebration', cat: 'family', price: null, fabrics: ['cotton', 'chiffon', 'linen'],
-    art: { bg: ['#eef5f1', '#d8e8e0'], figures: [
-      { garment: 'dress', neck: 'off', sleeve: 'none', length: 'maxi', skirt: 'aline', places: ['waist', 'hem'], main: '#bfe0d3', trim: MINT, x: -70, s: 0.86 },
-      { garment: 'shirt', sleeve: 'long', places: ['front', 'cuffs', 'collar'], main: '#ffffff', pants: '#bfe0d3', trim: MINT, x: 70, s: 0.86 },
-      { garment: 'kid', main: '#ffffff', trim: MINT, x: 0, s: 0.62 },
-    ] },
+    text: { en: 'A ruffled maxi dress and a matching shirt, both with golden embroidery down the front.', am: 'ከታች ሽንሽን ያለው ረጅም ቀሚስ እና የሚመሳሰል ሸሚዝ፣ ሁለቱም በወርቃማ ጥልፍ።' } },
+  { id: 'yellow-flower', cat: 'dresses', price: null, photo: 'images/collection/yellow-flower.webp', fabrics: ['cotton', 'shemma', 'linen'],
+    base: { garment: 'dress', neck: 'v', sleeve: 'none', length: 'knee', skirt: 'aline', style: 'flower', places: ['hem', 'waist', 'neck'], main: '#fdfcf8', trim: ['#1f7a6b', '#f2b705', '#c9571a'] },
+    name: { en: 'Adey Abeba Dress', am: 'የአደይ አበባ ቀሚስ' },
+    text: { en: 'A light knee-length dress with ruffles and embroidered yellow flowers.', am: 'በቢጫ አበቦች ጥልፍ ያጌጠ ቀላል አጭር ቀሚስ።' } },
+  { id: 'gold-netela', cat: 'holiday', price: null, photo: 'images/collection/gold-netela.webp', fabrics: ['shemma', 'chiffon', 'satin'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'short', length: 'maxi', skirt: 'aline', places: ['hem', 'neck'], netela: true, main: '#fdfbf6', trim: ['#d99a1c', '#f0c65a', '#a86f0c'] },
+    name: { en: 'Golden Tibeb & Netela', am: 'ወርቃማ ጥበብ ከነጠላ ጋር' },
+    text: { en: 'Classic white with a deep golden tibeb border and netela.', am: 'ሰፊ ወርቃማ ጥበብ ያለው ነጭ ቀሚስ ከነጠላ ጋር።' } },
+  { id: 'red-graduation', cat: 'holiday', price: null, photo: 'images/collection/red-graduation.webp', fabrics: ['shemma', 'chiffon'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'short', length: 'maxi', skirt: 'aline', places: ['hem', 'cuffs', 'neck'], main: '#fbf7ef', trim: ['#7d1620', '#d12f38', '#2e2a2a'] },
+    name: { en: 'Graduation Red', am: 'የምረቃ ቀይ' },
+    text: { en: 'A white dress with a red cross and red tibeb, for the day you have worked for.', am: 'በቀይ መስቀል እና በቀይ ጥበብ ያጌጠ የምረቃ ነጭ ቀሚስ።' } },
+  { id: 'woven-belt', cat: 'dresses', price: null, photo: 'images/collection/woven-belt.webp', fabrics: ['shemma', 'cotton', 'linen'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'short', length: 'midi', skirt: 'aline', places: ['waist'], main: '#f8f3e8', trim: ['#9c4a2a', '#e8c65a', '#2c6a9a'] },
+    name: { en: 'Woven Belt Dress', am: 'ባለ ቀበቶ ቀሚስ' },
+    text: { en: 'A soft, easy dress with short sleeves and an embroidered terracotta belt.', am: 'አጭር እጅጌ እና የተጠለፈ ቀበቶ ያለው ምቹ ቀሚስ።' } },
+  { id: 'turquoise-lilac', cat: 'dresses', price: null, photo: 'images/collection/turquoise-lilac.webp', fabrics: ['cotton', 'shemma', 'chiffon'],
+    base: { garment: 'dress', neck: 'square', sleeve: 'three', length: 'maxi', skirt: 'ruffle', places: [], main: '#cdb8e6', trim: ['#7fc9d6', '#cdb8e6', '#ffffff'] },
+    name: { en: 'Lilac Crinkle Dress', am: 'ሊላ ክሪንክል ቀሚስ' },
+    text: { en: 'A turquoise bodice with a floating crinkle-cotton skirt and sleeves.', am: 'ሰማያዊ የላይኛው ክፍል እና ተንሳፋፊ የጥጥ ቀሚስ።' } },
+  { id: 'turquoise-tiered', cat: 'dresses', price: null, photo: 'images/collection/turquoise-dress.webp', idea: true, fabrics: ['cotton', 'shemma', 'linen'],
+    base: { garment: 'dress', neck: 'square', sleeve: 'none', length: 'maxi', skirt: 'ruffle', places: ['front'], main: '#128a94', trim: ['#17506b', '#b08d4c', '#dfeef0'] },
+    name: { en: 'Turquoise Tiered Dress', am: 'ባለ ደረጃ ሰማያዊ ቀሚስ' },
+    text: { en: 'A patterned woven bodice above a long, gathered skirt in three tiers.', am: 'ጥለት ያለው የላይኛው ክፍል እና ረጅም ባለ ደረጃ ቀሚስ።' } },
+  { id: 'mint-celebration', cat: 'family', price: null, photo: 'images/collection/mint-family.webp', idea: true, fabrics: ['cotton', 'chiffon', 'linen'],
+    base: { garment: 'dress', neck: 'off', sleeve: 'three', length: 'maxi', skirt: 'aline', places: ['waist', 'cuffs', 'hem'], main: '#8fc4b0', trim: ['#1f7a68', '#ffffff', '#b08d3c'] },
     name: { en: 'Mint Celebration Set', am: 'ሚንት የበዓል ስብስብ' },
-    text: { en: 'Mum, dad and little one in matching mint — made for birthdays and family photos.', am: 'እናት፣ አባት እና ልጅ በሚመሳሰል ሚንት ቀለም — ለልደት እና ለቤተሰብ ፎቶ።' } },
-  { id: 'wine-evening', cat: 'dresses', price: null, fabrics: ['satin', 'gabardine', 'chiffon'],
-    art: { garment: 'skirt', main: '#4a1520', top: '#fbf8f4', trim: ['#4a1520', '#c9a24a', '#fff'] },
+    text: { en: 'Mum, dad and little one in matching mint and white, finished with green and gold tibeb.', am: 'እናት፣ አባት እና ልጅ በሚመሳሰል ሚንት እና ነጭ፣ በአረንጓዴ እና ወርቃማ ጥበብ ያጌጠ።' } },
+  { id: 'wine-evening', cat: 'dresses', price: null, photo: 'images/collection/wine-skirt.webp', idea: true, fabrics: ['satin', 'gabardine', 'chiffon'],
+    base: { main: '#6b1428' },
     name: { en: 'Wine Evening Skirt', am: 'የምሽት ወይን ጠጅ ቀሚስ' },
     text: { en: 'A long, elegant skirt in deep wine, worn with a crisp white blouse.', am: 'ከነጭ ሸሚዝ ጋር የሚለበስ ረጅም እና ውብ ወይን ጠጅ ቀሚስ።' } },
-  { id: 'charcoal-suit', cat: 'suits', price: null, fabrics: ['wool', 'gabardine'],
-    art: { garment: 'suit', main: '#3b3c42', trim: ['#3b3c42', '#6b1e2e', '#e9d3b4'], bg: ['#f1eeea', '#dcd6cf'] },
+  { id: 'charcoal-suit', cat: 'suits', price: null, photo: 'images/collection/charcoal-suit.webp', idea: true, fabrics: ['wool', 'gabardine'],
+    base: { main: '#3b3c42' },
     name: { en: 'Classic Charcoal Suit', am: 'ክላሲክ ግራጫ ሱፍ' },
     text: { en: 'A tailored two-piece suit, cut to your measurements for weddings, work and big days.', am: 'በልክዎ የሚሰፋ ባለ ሁለት ክፍል ሱፍ — ለሰርግ፣ ለሥራ እና ለልዩ ቀናት።' } },
-  { id: 'navy-groom', cat: 'suits', price: null, fabrics: ['wool', 'satin'],
-    art: { garment: 'suit', main: '#26304a', trim: ['#26304a', '#c9a24a', '#fbf7ef'], bg: ['#eef0f4', '#d6dbe5'] },
+  { id: 'navy-groom', cat: 'suits', price: null, photo: 'images/collection/navy-suit.webp', idea: true, fabrics: ['wool', 'satin'],
+    base: { main: '#26304a' },
     name: { en: 'Navy Groom Suit', am: 'የሙሽራ ሰማያዊ ሱፍ' },
     text: { en: 'A deep navy suit with a gold tie and ivory pocket square.', am: 'ከወርቃማ ክራቫት ጋር ጥቁር ሰማያዊ ሱፍ።' } },
-  { id: 'heritage-shirt', cat: 'shirts', price: null, fabrics: ['shemma', 'linen', 'cotton'],
-    art: { garment: 'shirt', sleeve: 'long', places: ['front', 'cuffs', 'collar'], main: '#fbf7ef', pants: '#d9cdb8', trim: GREEN_GOLD },
-    name: { en: 'Heritage Shirt', am: 'የባህል ሸሚዝ' },
-    text: { en: 'A men’s cultural shirt with a mandarin collar and woven tibeb on the placket and cuffs.', am: 'ቀጥ ያለ አንገትጌ እና ከፊት ለፊት ጥበብ ያለው የወንዶች የባህል ሸሚዝ።' } },
-  { id: 'linen-wide', cat: 'trousers', price: null, fabrics: ['linen', 'gabardine', 'cotton'],
-    art: { garment: 'trousers', main: '#cdb999', top: '#fbf8f4', trim: ['#cdb999', '#6b1e2e', '#fff'] },
-    name: { en: 'Wide-Leg Linen Trousers', am: 'ሰፊ የሊነን ሱሪ' },
-    text: { en: 'High-waisted, wide-leg trousers that are cool, comfortable and smart.', am: 'ከፍ ያለ ወገብ ያለው፣ ምቹ እና ዘመናዊ ሰፊ ሱሪ።' } },
-  { id: 'little-tibeb', cat: 'kids', price: null, fabrics: ['cotton', 'shemma'],
-    art: { garment: 'kid', main: '#fbf7ef', trim: ['#e7b8b0', '#c9a24a', '#2f6b4f'], bg: ['#fbf1ee', '#efdcd6'] },
+  { id: 'gold-shirt', cat: 'shirts', price: null, photo: 'images/collection/gold-shirt.webp', idea: true, fabrics: ['linen', 'cotton', 'shemma'],
+    base: { garment: 'shirt', sleeve: 'short', places: ['cuffs', 'pocket'], main: '#ffffff', trim: ['#b8925a', '#e6d3b3', '#ffffff'] },
+    name: { en: 'Gold Line Shirt', am: 'ባለ ወርቃማ መስመር ሸሚዝ' },
+    text: { en: 'A crisp white short-sleeve shirt with fine gold trim on the pocket and sleeves.', am: 'በኪሱ እና በእጅጌው ላይ ወርቃማ ጌጥ ያለው ነጭ አጭር እጅጌ ሸሚዝ።' } },
+  { id: 'linen-wide', cat: 'trousers', price: null, photo: 'images/collection/linen-trousers.webp', idea: true, fabrics: ['linen', 'gabardine', 'cotton'],
+    base: { main: '#b9a68d' },
+    name: { en: 'Wide-Leg Linen Suit', am: 'ሰፊ የሊነን ሱሪ ከጃኬት ጋር' },
+    text: { en: 'High-waisted, wide-leg trousers with a matching jacket. Order the trousers alone or the full set.', am: 'ከፍ ያለ ወገብ ያለው ሰፊ ሱሪ ከሚመሳሰል ጃኬት ጋር። ሱሪውን ብቻ ወይም ሙሉውን ማዘዝ ይችላሉ።' } },
+  { id: 'little-tibeb', cat: 'kids', price: null, photo: 'images/collection/kids-dress.webp', idea: true, fabrics: ['cotton', 'shemma'],
+    base: { garment: 'dress', neck: 'round', sleeve: 'puff', length: 'knee', skirt: 'aline', places: ['hem', 'waist', 'neck', 'cuffs'], main: '#f7f1e6', trim: ['#d99a98', '#c9962e', '#5f7f5a'] },
     name: { en: 'Little Tibeb Dress', am: 'የልጆች ጥበብ ቀሚስ' },
-    text: { en: 'A twirly dress for little ones, with puff sleeves and a tibeb hem.', am: 'ለትንንሽ ልጆች፣ ጥበብ ያለው ቆንጆ ቀሚስ።' } },
-  { id: 'genna-white', cat: 'holiday', price: null, fabrics: ['shemma', 'chiffon'],
-    art: { garment: 'dress', neck: 'round', sleeve: 'long', length: 'maxi', skirt: 'aline', places: ['hem', 'front', 'cuffs', 'neck'], main: '#fffdf8', trim: ['#24584a', '#c9a24a', '#a3242f'], netela: true, bg: ['#f3f1ea', '#e0e3d6'] },
-    name: { en: 'Genna White', am: 'የገና ነጭ' },
-    text: { en: 'A white Habesha dress with a matching netela, in green, gold and red for the holidays.', am: 'ከነጠላ ጋር፣ በአረንጓዴ፣ በወርቃማ እና በቀይ ጥበብ ያጌጠ የበዓል ነጭ ቀሚስ።' } },
-  { id: 'graduation', cat: 'holiday', price: null, fabrics: ['shemma', 'satin'],
-    art: { garment: 'dress', neck: 'round', sleeve: 'long', length: 'maxi', skirt: 'aline', places: ['hem', 'cuffs', 'neck'], main: '#fbf7ef', trim: ['#a3242f', '#f3e3bd', '#24584a'] },
-    name: { en: 'Graduation Day', am: 'የምረቃ ቀን' },
-    text: { en: 'Graduate in style: a white Habesha dress with a bold red tibeb border.', am: 'በደማቅ ቀይ ጥበብ ያጌጠ የምረቃ ነጭ የሀበሻ ቀሚስ።' } },
+    text: { en: 'A twirly dress for little ones, with puff sleeves and pink, gold and green tibeb.', am: 'ለትንንሽ ልጆች፣ ጥበብ ያለው ቆንጆ ቀሚስ።' } },
 ];
+
+// Christmas looks: design ideas shown as two groups. x is where each outfit stands in the picture (%).
+export const LOOKS = [
+  { id: 'a', photo: 'images/christmas/group-a.webp', name: { en: 'Habesha Christmas', am: 'የሀበሻ ገና' }, items: [
+    { x: 11.3, fabrics: ['chiffon'], name: { en: 'Green gown, gold border', am: 'አረንጓዴ ቀሚስ በወርቃማ ጥለት' } },
+    { x: 24.6, fabrics: ['linen'], name: { en: 'Green jacket & white trousers', am: 'አረንጓዴ ጃኬት እና ነጭ ሱሪ' } },
+    { x: 36.5, fabrics: ['satin'], name: { en: 'Red dress with shawl', am: 'ቀይ ቀሚስ ከሻል ጋር' } },
+    { x: 49.6, fabrics: ['shemma'], name: { en: 'White dress, deep red band', am: 'ነጭ ቀሚስ በቀይ ጥለት' } },
+    { x: 62.9, fabrics: ['wool'], name: { en: 'Wine suit, gold trim', am: 'ወይን ጠጅ ሱፍ በወርቃማ ጥለት' } },
+    { x: 75.9, fabrics: ['shemma'], name: { en: 'White dress, black & gold border', am: 'ነጭ ቀሚስ በጥቁር እና ወርቃማ ጥለት' } },
+    { x: 88.9, fabrics: ['wool'], name: { en: 'Ivory suit, gold trim', am: 'ነጭ ሱፍ በወርቃማ ጥለት' } },
+  ] },
+  { id: 'b', photo: 'images/christmas/group-b.webp', name: { en: 'Christmas in red', am: 'ገና በቀይ' }, items: [
+    { x: 10.4, fabrics: ['satin'], name: { en: 'Red sparkle short dress', am: 'የሚያብለጨልጭ አጭር ቀይ ቀሚስ' } },
+    { x: 23.2, fabrics: ['satin'], name: { en: 'Deep red evening gown', am: 'ጥቁር ቀይ የምሽት ቀሚስ' } },
+    { x: 36.9, fabrics: ['satin'], name: { en: 'Red satin shirt', am: 'ቀይ ሳቲን ሸሚዝ' } },
+    { x: 50.1, fabrics: ['satin'], name: { en: 'Red gown, lace neckline', am: 'ቀይ ቀሚስ በዳንቴል አንገት' } },
+    { x: 62.5, fabrics: ['satin'], name: { en: 'Red dress with bow', am: 'ቀይ ቀሚስ ከቀስት ጋር' } },
+    { x: 76.0, fabrics: ['wool'], name: { en: 'Black suit, red shirt', am: 'ጥቁር ሱፍ ከቀይ ሸሚዝ ጋር' } },
+    { x: 89.3, fabrics: ['satin'], name: { en: 'Red shimmer tiered gown', am: 'የሚያንጸባርቅ ቀይ ቀሚስ' } },
+  ] },
+];
+
+// Each look can be ordered like any other design.
+DESIGNS.push(...LOOKS.flatMap((g) => g.items.map((it, i) => ({
+  id: `look-${g.id}${i + 1}`, cat: 'christmas', price: null, photo: `images/christmas/${g.id}${i + 1}.webp`,
+  fabrics: it.fabrics, name: it.name, text: g.name,
+}))));
