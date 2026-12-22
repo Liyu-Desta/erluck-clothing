@@ -395,3 +395,14 @@ body.am .pad__bar b { font-family: var(--ethi); font-size: 1.05rem; }
 @media (max-width: 860px) { .modal__art img { height: 46vh; object-fit: contain; background: #e9e0d5; } }
 @media (max-width: 560px) { .pad .size { padding: .4em .8em; font-size: .8rem; } .ink-dot { width: 29px; height: 29px; } .pad__row, .pad__group { gap: .35rem; } .tab { padding: .4em .5em; font-size: .84rem; } .pad__tools { gap: .4rem; } .pad__panel { gap: .35rem; } .pad__stage { margin: .5rem; } .tile { width: 70px; } .tile img { height: 36px; } .tile--tilet { width: 92px; } .tile--tilet img { height: 28px; } .pad__bar { padding: .5rem .8rem; } .pad__bar > b { display: none; } }
 @media (min-width: 900px), (max-height: 520px) and (min-width: 600px) { .pad { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(280px, 32vw, 400px); } .pad__bar { grid-column: 1 / -1; } .pad__tools { overflow: auto; align-content: start; gap: 1rem; box-shadow: -1px 0 0 var(--line); } .pad__panel { gap: 1rem; } .pad__scroll { flex-wrap: wrap; justify-content: center; overflow: visible; } .tile--tilet { width: 88px; } .tab { padding: .45em .5em; } }
+
+/* A design opened from a link in an order */
+.view { position: fixed; inset: 0; z-index: 140; overflow: auto; background: var(--sand); padding: 1rem; display: grid; place-items: center; }
+.view__box { width: min(100%, 940px); display: grid; gap: 1.4rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.view__art { position: relative; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); background: #fff; }
+.view__art img, .view__art canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.view__side h2 { margin: 0 0 1rem; }
+.view__acts { display: grid; gap: .7rem; justify-items: center; margin-top: 1.4rem; }
+.view__acts .btn { width: 100%; }
+.size--add { border-color: var(--wine); color: var(--wine); font-weight: 500; }
+@media (max-width: 700px) { .view__box { grid-template-columns: minmax(0, 1fr); } .view__art { width: min(100%, 60vh); margin: auto; } }

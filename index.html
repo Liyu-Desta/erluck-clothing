@@ -191,6 +191,7 @@
               <div class="draw">
                 <button class="btn btn--small" type="button" id="drawOpen"></button>
                 <button class="btn btn--ghost btn--small" type="button" id="drawSend" hidden data-i18n="d.send"></button>
+                <button class="btn btn--ghost btn--small" type="button" id="drawCopy" hidden data-i18n="d.copy"></button>
               </div>
               <h3 data-i18n="b.summary"></h3>
               <dl class="summary" id="bSummary"></dl>
@@ -270,6 +271,21 @@
         <h4 data-i18n="modal.fabrics"></h4>
         <ul class="tags" id="modalFabrics"></ul>
         <button class="btn" type="button" id="modalOrder" data-i18n="modal.customise"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view" role="dialog" aria-modal="true" aria-labelledby="viewTitle" hidden>
+    <div class="view__box">
+      <div class="view__art" id="viewArt"></div>
+      <div class="view__side">
+        <h2 id="viewTitle" data-i18n="v.title"></h2>
+        <dl class="summary" id="viewText"></dl>
+        <div class="view__acts">
+          <button class="btn" type="button" id="viewSave" data-i18n="v.save"></button>
+          <button class="btn btn--ghost" type="button" id="viewEdit" data-i18n="v.edit"></button>
+          <button class="link" type="button" id="viewClose" data-i18n="v.close"></button>
+        </div>
       </div>
     </div>
   </div>

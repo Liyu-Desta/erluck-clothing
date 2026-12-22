@@ -4,6 +4,7 @@ import { makePad, itemsCanvas, withStamp, wallOf, toPng } from './pencil.js';
 import { SHAPES, shapeOf, drawShape } from './shapes.js';
 import { TILETS, tiletOf, tiletPiece } from './tilet.js';
 import { recoloured } from './recolour.js';
+import { packDesign, readDesign } from './link.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -319,7 +320,7 @@ function orderLines() {
     state.trim && [t('msg.trims'), L(TRIMS.find((x) => x.id === state.trim).name)],
     [t('msg.size'), size],
     ...designLines(),
-    state.strokes.length && [t('msg.drawing'), t(isBlank() ? 'msg.drawingBlank' : 'msg.drawingYes')],
+    state.strokes.length && [t('msg.drawing'), t(designLink() ? 'msg.drawingLink' : 'msg.drawingYes')],
     o && [t('msg.offer'), L(o.title)],
     f.qty && f.qty !== '1' && [t('msg.qty'), f.qty],
     f.date && [t('msg.date'), f.date],
@@ -340,14 +341,36 @@ function renderPreview() {
   $('#bNote').innerHTML = tags.length ? `<b>${t('b.changes')}</b><span class="tags">${tags.map((x) => `<span>${x}</span>`).join('')}</span>${t(changes().length || trim ? 'b.noteSame' : 'b.noteColour')}` : isBlank() && !state.strokes.length ? t('b.blankNote') : '';
   $('#drawOpen').textContent = t(state.strokes.length ? 'd.edit' : 'd.open');
   $('#drawSend').hidden = !state.strokes.length;
+  $('#drawCopy').hidden = !state.strokes.length || !canCopyPicture;
+  if (!$('#view').hidden) renderView();
   $('#bSummary').innerHTML = orderLines().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   $('#sendWa').hidden = DEMO || !CONTACT.whatsapp;
   $('#sendTg').hidden = DEMO || !CONTACT.telegram;
   $('#sendCopy').hidden = DEMO;
 }
 
+// Telegram's page refuses an address longer than about 4096 letters, and one Amharic letter counts as 9.
+const ROOM = 3950;
+const long = (text) => encodeURIComponent(text).length;
+
+// The design as a link. Whoever opens it sees the same picture. The more room there is, the finer the lines.
+function designLink(room = ROOM) {
+  const page = `${location.origin}${location.pathname}#d=`;
+  const text = state.strokes.length ? packDesign(state, (x) => long(page + x) <= room) : '';
+  return text && page + text;
+}
+const linkText = (link) => (link ? `\n\n${t('msg.link')}\n${link}` : '');
+
 function message() {
-  return `${t('msg.hello')}\n\n` + orderLines().map(([k, v]) => `• ${k}: ${v}`).join('\n');
+  const text = `${t('msg.hello')}\n\n` + orderLines().map(([k, v]) => `• ${k}: ${v}`).join('\n');
+  const label = long(linkText('.'));
+  return text + linkText(designLink(ROOM - long(text) - label) || designLink(ROOM - long(t('msg.hello') + t('msg.short')) - label));
+}
+// What the Telegram link carries. When the whole order is too long, the design goes first and the client pastes the rest.
+function telegramText() {
+  const all = message();
+  if (long(all) <= ROOM) return all;
+  return `${t('msg.hello')} ${t('msg.short')}` + linkText(designLink(ROOM - long(t('msg.hello') + t('msg.short')) - long(linkText('.')) - 10));
 }
 
 function valid() {
@@ -424,7 +447,16 @@ function padWall() { pad.wall = wall(padWall) || null; }
 function inkColour(c, again) {
   if (tool.mode !== 'shape') { Object.assign(tool, { colour: c, erase: false }); return; }
   tool.cloth = c;
-  if (pad.picked) pad.change({ colour: c }, again);
+  if (again || pickLast('shape')) pad.change({ colour: c }, again);
+}
+
+// When nothing is picked, a new pattern or colour goes to the piece the client touched last. So a tap always does something.
+const last = { shape: null, tilet: null };
+function pickLast(kind) {
+  if (pad.picked) return pad.picked;
+  const all = pad.strokes.filter((s) => s.stamp === kind), s = all.includes(last[kind]) ? last[kind] : all.at(-1);
+  if (s) pad.pick(s);
+  return s;
 }
 
 // Where a tilet goes. It follows the shapes the client has chosen. On a photo it is a first guess, ready to be moved.
@@ -477,13 +509,22 @@ function useShape(id) {
 
 function useTilet(id) {
   tool.tilet = id;
-  const s = pad.picked, list = pad.strokes;
+  const s = pickLast('tilet'), list = pad.strokes;
   if (s) {
     const same = !tiletOf(id).one && !tiletOf(s.id).one;
     const n = same ? { ...s, id } : { ...tiletStamp(id, s.place || 'chest', list, s.trim), ...(s.auto ? {} : { x: s.x, y: s.y, auto: false, place: s.place, pair: s.pair }) };
     pad.commit(list.map((x) => (x === s ? n : x)), n);
-  } else if (!list.some((x) => x.stamp === 'tilet')) usePlace(tiletOf(id).one ? 'chest' : 'hem');
-  else renderPad();
+  } else usePlace(tiletOf(id).one ? 'chest' : 'hem');
+}
+
+// One more tilet, in the next empty place. When every place is used, it goes on the middle of the picture.
+function addTilet() {
+  const list = pad.strokes, used = list.filter((s) => s.stamp === 'tilet').map((s) => s.place);
+  const free = (tiletOf(tool.tilet).one ? ['chest'] : ['hem', 'chest', 'waist', 'cuffs', 'neck']).find((p) => !used.includes(p));
+  if (free) { usePlace(free); return; }
+  const more = list.filter((s) => s.stamp === 'tilet' && !s.place).length % 8 * 40;
+  const s = { ...tiletStamp(tool.tilet, 'chest', list), place: null, auto: false, y: 560 + more };
+  pad.commit(withStamp(list, s), s);
 }
 
 function usePlace(place) {
@@ -506,6 +547,7 @@ function designLines() {
 }
 
 function syncPad() {
+  if (pad.picked) last[pad.picked.stamp] = pad.picked;
   $('#padUndo').disabled = !pad.canUndo;
   $('#padClear').disabled = !pad.strokes.length;
   $('#padRedo').disabled = !pad.canRedo;
@@ -550,8 +592,8 @@ function renderPanel() {
     const has = pad.strokes.filter((x) => x.stamp === 'tilet'), id = s ? s.id : tool.tilet;
     el.innerHTML = `<div class="pad__scroll" data-keep="tilets">${TILETS.map((p) => `<button type="button" class="tile tile--tilet ${id === p.id ? 'is-on' : ''}" data-tilet="${p.id}">${tiletThumb(p)}<span>${esc(L(p.name))}</span></button>`).join('')}</div>
       <div class="pad__scroll" data-keep="threads">${TRIMS.map((x) => `<button type="button" class="threads ${(s ? s.trim : tool.trim) === x.id ? 'is-on' : ''}" data-threads="${x.id}" title="${esc(L(x.name))}" aria-label="${esc(L(x.name))}">${x.colours.map((c) => `<i style="background:${c}"></i>`).join('')}</button>`).join('')}</div>
-      <div class="pad__scroll" data-keep="spots">${SPOTS.map((p) => pickButton(has.some((x) => x.place === p), `data-spot="${p}"`, t('pl.' + p))).join('')}</div>
-      <div class="pad__row pad__row--low">${s ? `${tiletOf(s.id).one ? '' : `<label class="curve"><span>${t('d.curve')}</span><input type="range" id="padCurve" min="-120" max="120" step="2" value="${Math.round(s.curve || 0)}"></label>`}${twoSides}${remove}` : `<span class="pad__hint">${t(has.length ? 'd.tapHint' : 'd.tiletHint')}</span>`}</div>`;
+      <div class="pad__scroll" data-keep="spots">${SPOTS.map((p) => { const on = has.some((x) => x.place === p); return pickButton(on, `data-spot="${p}"`, (on ? '' : '+ ') + t('pl.' + p)); }).join('')}</div>
+      <div class="pad__row pad__row--low">${s ? `${tiletOf(s.id).one ? '' : `<label class="curve"><span>${t('d.curve')}</span><input type="range" id="padCurve" min="-120" max="120" step="2" value="${Math.round(s.curve || 0)}"></label>`}${twoSides}${remove}` : has.length ? '' : `<span class="pad__hint">${t('d.tiletHint')}</span>`}${has.length ? `<button type="button" class="size size--add" data-addtilet="1">${t('d.addTilet')}</button>` : ''}</div>`;
   } else el.innerHTML = `<p class="pad__hint">${t(isBlank() ? 'd.cutHintBlank' : 'd.cutHint')}</p>`;
   for (const [k, x] of at) { const row = el.querySelector(`[data-keep="${k}"]`); if (row) row.scrollLeft = x; }
 }
@@ -577,10 +619,44 @@ function closePad(keep) {
   $('#pad').hidden = true; document.body.style.overflow = '';
   renderPreview(); $('#drawOpen').focus();
 }
+// ---------- a design opened from a link in an order ----------
+function renderView() {
+  $('#viewArt').innerHTML = $('#bArt').innerHTML;
+  const from = $('#bArt canvas');
+  if (from) { const c = itemsCanvas(state.strokes, wall(renderPreview)); c.className = 'ink'; $('#viewArt canvas').replaceWith(c); }
+  const colour = COLOURS.find((x) => x.id === state.colour), d = design();
+  $('#viewText').innerHTML = [[t('msg.style'), d === BLANK || state.blank ? t('b.mine') : L(d.name)], !isBlank() && colour && [t('msg.colour'), L(colour.name)], ...designLines()]
+    .filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+}
+function openLink() {
+  if (!location.hash.startsWith('#d=')) return;
+  const got = readDesign(location.hash.slice(3));
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!got) { toast(t('v.bad')); return; }
+  if (!$('#pad').hidden) closePad(false);
+  closeModal();
+  chooseDesign(got.design, false);
+  Object.assign(state, { colour: got.colour, blank: got.blank, strokes: got.strokes });
+  $('#view').hidden = false; document.body.style.overflow = 'hidden';
+  renderBuilder();
+  $('#viewClose').focus({ preventScroll: true }); $('#view').scrollTop = 0;
+}
+function closeView(edit) {
+  $('#view').hidden = true; document.body.style.overflow = '';
+  if (edit) $('#design').scrollIntoView({ behavior: 'smooth' });
+}
+
+const drawingPng = () => toPng(baseSrc(), state.strokes, wall(() => {}));
+const canCopyPicture = !!(navigator.clipboard?.write && window.ClipboardItem);
+// Copies the picture, to paste it in a chat.
+async function copyDrawing() {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': drawingPng() })]); toast(t('d.copied')); } catch { toast(t('d.noCopy')); }
+}
+
 // Shares the drawing from a phone, or saves it on a computer.
 async function sendDrawing() {
   let blob;
-  try { blob = await toPng(baseSrc(), state.strokes, wall(() => {})); } catch { toast(t('d.fail')); return; }
+  try { blob = await drawingPng(); } catch { toast(t('d.fail')); return; }
   const file = new File([blob], 'my-erluck-design.png', { type: 'image/png' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -628,12 +704,16 @@ document.addEventListener('click', async (e) => {
   else if ('colour' in ds) { state.colour = ds.colour || null; renderBuilder(); }
   else if (ds.size) { state.size = ds.size; renderBuilder(); }
   else if (b.id === 'drawOpen') openPad();
-  else if (b.id === 'drawSend') sendDrawing();
+  else if (b.id === 'drawSend' || b.id === 'viewSave') sendDrawing();
+  else if (b.id === 'drawCopy') copyDrawing();
+  else if (b.id === 'viewClose') closeView(false);
+  else if (b.id === 'viewEdit') closeView(true);
   else if (ds.tool) { tool.mode = ds.tool; pad.unpick(); renderPad(); }
   else if (ds.shape) useShape(ds.shape);
   else if (ds.tilet) useTilet(ds.tilet);
   else if (ds.spot) usePlace(ds.spot);
-  else if (ds.threads) { tool.trim = ds.threads; if (pad.picked) pad.change({ colours: threads(), trim: tool.trim }); else renderPad(); }
+  else if (ds.addtilet) addTilet();
+  else if (ds.threads) { tool.trim = ds.threads; if (pickLast('tilet')) pad.change({ colours: threads(), trim: tool.trim }); else renderPad(); }
   else if (ds.pair) {
     const s = pad.picked, near = Math.abs(s.x - 450) < 60 && !s.pair; // in the middle the two would cover each other
     pad.change({ pair: !s.pair, auto: false, ...(near ? { x: 280 } : {}) });
@@ -656,8 +736,9 @@ document.addEventListener('click', async (e) => {
   else if (b.id === 'sendWa') { if (valid()) window.open(`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message())}`, '_blank', 'noopener'); }
   else if (b.id === 'sendTg') {
     if (!valid()) return;
-    copy(message()); toast(t(state.strokes.length ? 'toast.attach' : 'toast.copied'));
-    const chat = `${CONTACT.telegram}&text=${encodeURIComponent(message())}`;
+    const all = message(), text = telegramText();
+    copy(all); toast(t(text !== all ? 'toast.paste' : state.strokes.length ? (all.includes('#d=') ? 'toast.link' : 'toast.attach') : 'toast.copied'));
+    const chat = `${CONTACT.telegram}&text=${encodeURIComponent(text)}`;
     // For clients without the Telegram app: the same chat in Telegram's website.
     $('#tgWeb').href = `https://web.telegram.org/a/#?tgaddr=${encodeURIComponent('tg://resolve?domain=' + chat)}`;
     $('#tgHelp').hidden = false;
@@ -689,7 +770,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); pad.remove(); return; }
   }
   if (e.key !== 'Escape') return;
-  if (!$('#pad').hidden) closePad(false); else if (!$('#modal').hidden) closeModal();
+  if (!$('#view').hidden) closeView(false); else if (!$('#pad').hidden) closePad(false); else if (!$('#modal').hidden) closeModal();
 });
 // The colour picker and the curve slider change the design while they move. The panel is drawn again when they stop.
 $('#padPanel').addEventListener('input', (e) => {
@@ -713,4 +794,6 @@ $('#aboutArt').innerHTML = photo('images/collection/black-gold-couple.webp', 'Bl
 $('#year').textContent = new Date().getFullYear();
 showChristmas();
 renderAll();
+openLink();
+window.addEventListener('hashchange', openLink);
 setInterval(tick, 1000);
