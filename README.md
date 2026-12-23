@@ -35,7 +35,7 @@ Everything is in [`js/data.js`](js/data.js):
 | What | Where |
 |---|---|
 | Phone, WhatsApp, Telegram, Instagram, address, hours | `CONTACT` |
-| Discounts (percent, categories, end date) | `OFFERS` — an offer disappears by itself after its end date |
+| Holiday discounts (percent, categories, start, last order day, end) | `OFFERS` — each offer appears and disappears by itself. To see another day on your computer, open http://localhost:8766/?date=2027-01-10 |
 | Fabrics | `FABRICS` |
 | Colours in the design tool | `COLOURS` |
 | Christmas looks | `LOOKS` |

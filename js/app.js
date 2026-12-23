@@ -21,12 +21,21 @@ const catText = (d) => t('cat.' + d.cat) + (d.idea ? ' · ' + t('card.idea') : '
 const SHOWN = CATEGORIES.filter((c) => c !== 'christmas'); // Christmas looks have their own section
 
 // ---------- offers ----------
-const endOf = (o) => new Date(o.ends + 'T23:59:59+03:00').getTime(); // the end of that day in Addis Ababa
-const running = () => OFFERS.filter((o) => endOf(o) > Date.now());
-let activeOffers = running();
+// To see another day on this computer, open the local site with ?date=2027-01-10 at the end.
+const testDay = location.hostname === 'localhost' && new URLSearchParams(location.search).get('date');
+const shift = (testDay && new Date(testDay.length > 10 ? testDay : testDay + 'T12:00:00+03:00') - Date.now()) || 0;
+const now = () => Date.now() + shift;
+const startOf = (day) => new Date(day + 'T00:00:00+03:00').getTime(); // days begin and end in Addis Ababa
+const endOf = (day) => startOf(day) + 864e5;
+const running = () => OFFERS.filter((o) => (!o.starts || startOf(o.starts) <= now()) && endOf(o.ends) > now());
+const isLate = (o) => !!o.orderBy && endOf(o.orderBy) <= now();
+const offersKey = () => running().map((o) => o.id + isLate(o)).join(); // changes when an offer starts, ends or gets late
+const offerTitle = (o) => L(o.title).replace('{percent}', o.percent);
+const dayText = (day) => new Date(day).toLocaleDateString(lang === 'am' ? 'am-ET' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+let activeOffers = running(), shownOffers = offersKey();
 const offerFor = (d) => activeOffers.find((o) => o.categories.includes(d.cat));
 const timeLeft = (o) => {
-  const s = Math.max(0, Math.floor((endOf(o) - Date.now()) / 1000));
+  const s = Math.max(0, Math.floor((endOf(o.ends) - now()) / 1000));
   return [['days', Math.floor(s / 86400)], ['hours', Math.floor(s / 3600) % 24], ['mins', Math.floor(s / 60) % 60], ['secs', s % 60]];
 };
 
@@ -99,21 +108,25 @@ function renderOffers() {
   el.hidden = $('.nav a[href="#offers"]').hidden = !activeOffers.length;
   if (el.hidden) return;
   el.innerHTML = `<div class="wrap">${activeOffers.map((o) => {
-    const end = new Date(o.ends).toLocaleDateString(lang === 'am' ? 'am-ET' : 'en-GB', { day: 'numeric', month: 'long' });
+    const by = o.orderBy ? `<p class="offer__by">${esc(t(isLate(o) ? 'offer.late' : 'offer.by').replace('{day}', dayText(o.orderBy)))}</p>` : '';
     return `<div class="offer reveal">
       <div class="offer__pct"><b>${o.percent}%</b><span>${t('off')}</span></div>
-      <div class="offer__text"><h3>${esc(L(o.title))}</h3><p>${esc(L(o.text))}</p></div>
+      <div class="offer__text"><h3>${esc(offerTitle(o))}</h3><p>${esc(L(o.text))}</p>${by}</div>
       <div class="offer__meta"><span>${t('offer.endsIn')}</span>
         <div class="count" role="timer" data-count="${o.id}">${timeLeft(o).map(([k, v]) => `<span><b data-unit="${k}">${v}</b><small>${t('offer.' + k)}</small></span>`).join('')}</div>
-        <span>${t('offer.until')} ${end}</span>
-        <button class="btn btn--light btn--small" data-offer="${o.categories[0]}">${t('offer.shop')}</button></div>
+        <span>${t('offer.until')} ${dayText(o.ends)}</span>
+        <button class="btn btn--light btn--small" data-offer="${o.categories.includes('christmas') ? 'christmas' : 'offer'}">${t('offer.shop')}</button></div>
     </div>`;
   }).join('')}</div>`;
 }
 
-// Runs every second. When an offer ends, its banner, prices and Christmas section go away by themselves.
+// Runs every second. When an offer starts or ends, its banner, prices and the Christmas section change by themselves.
 function tick() {
-  if (running().length !== activeOffers.length) { activeOffers = running(); showChristmas(); renderAll(); return; }
+  if (offersKey() !== shownOffers) {
+    activeOffers = running(); shownOffers = offersKey();
+    if (state.filter === 'offer') state.filter = 'all';
+    showChristmas(); renderAll(); return;
+  }
   for (const o of activeOffers) for (const [k, v] of timeLeft(o)) {
     const el = $(`[data-count="${o.id}"] [data-unit="${k}"]`), text = String(v).padStart(2, '0');
     if (el && el.textContent !== text) el.textContent = text;
@@ -126,14 +139,15 @@ function showChristmas() {
   if (!isChristmas() && state.bCat === 'christmas') state.bCat = 'cultural';
 }
 
+const inOffer = (d) => d.cat !== 'christmas' && !!offerFor(d);
 function renderChips() {
-  const cats = ['all', ...SHOWN.filter((c) => DESIGNS.some((d) => d.cat === c))];
+  const cats = ['all', ...(DESIGNS.some(inOffer) ? ['offer'] : []), ...SHOWN.filter((c) => DESIGNS.some((d) => d.cat === c))];
   $('#chips').innerHTML = cats.map((c) =>
     `<button class="chip ${state.filter === c ? 'is-on' : ''}" role="tab" aria-selected="${state.filter === c}" data-filter="${c}">${t('cat.' + c)}</button>`).join('');
 }
 
 function renderGrid() {
-  const list = DESIGNS.filter((d) => d.cat !== 'christmas' && (state.filter === 'all' || d.cat === state.filter));
+  const list = DESIGNS.filter((d) => d.cat !== 'christmas' && (state.filter === 'all' || (state.filter === 'offer' ? inOffer(d) : d.cat === state.filter)));
   $('#grid').innerHTML = list.map((d) => {
     const o = offerFor(d);
     return `<article class="card reveal" data-id="${d.id}">
@@ -321,7 +335,7 @@ function orderLines() {
     [t('msg.size'), size],
     ...designLines(),
     state.strokes.length && [t('msg.drawing'), t(designLink() ? 'msg.drawingLink' : 'msg.drawingYes')],
-    o && [t('msg.offer'), L(o.title)],
+    o && [t('msg.offer'), offerTitle(o)],
     f.qty && f.qty !== '1' && [t('msg.qty'), f.qty],
     f.date && [t('msg.date'), f.date],
     f.name && [t('msg.name'), f.name],

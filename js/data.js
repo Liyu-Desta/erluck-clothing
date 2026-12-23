@@ -28,17 +28,49 @@ export const COUNTRIES = [
 
 export const CATEGORIES = ['cultural', 'dresses', 'family', 'suits', 'shirts', 'trousers', 'kids', 'holiday', 'christmas'];
 
-// Ethiopian Christmas (Genna) is on 7 January.
+// Holiday discounts. Each one appears and disappears by itself. All dates are days in Addis Ababa, year-month-day.
+//   percent     the discount. {percent} in the title is replaced by this number.
+//   categories  which outfits get the discount (see CATEGORIES above).
+//   starts      the first day. No starts = it runs from now.
+//   orderBy     the last day to order and still get the outfit before the holiday. No orderBy = no such line.
+//   ends        the last day.
+// Next year: change the dates. Genna and Epiphany can move by one day, and Easter moves every year.
 export const OFFERS = [
   {
     id: 'genna',
     percent: 20,
     categories: ['christmas'],
     ends: '2027-01-07',
-    title: { en: 'Christmas looks — 20% off', am: 'የገና አልባሳት — 20% ቅናሽ' },
+    title: { en: 'Christmas looks — {percent}% off', am: 'የገና አልባሳት — {percent}% ቅናሽ' },
     text: {
       en: 'Choose your Christmas look and we will make it to your measurements. Order before Genna on 7 January.',
       am: 'የገና ልብስዎን ይምረጡ፤ በልክዎ እንሰፋዋለን። ከገና በፊት ይዘዙ።',
+    },
+  },
+  {
+    id: 'timket',
+    percent: 10,
+    categories: ['cultural', 'holiday'],
+    starts: '2027-01-08',
+    orderBy: '2027-01-12',
+    ends: '2027-01-19',
+    title: { en: 'Epiphany (Timket) — {percent}% off', am: 'የጥምቀት በዓል — {percent}% ቅናሽ' },
+    text: {
+      en: 'Celebrate Timket in Habesha clothes made to your measurements.',
+      am: 'ጥምቀትን በልክዎ በተሰፋ የሀበሻ ልብስ ያክብሩ።',
+    },
+  },
+  {
+    id: 'fasika',
+    percent: 20,
+    categories: ['cultural', 'holiday'],
+    starts: '2027-04-05',
+    orderBy: '2027-04-25',
+    ends: '2027-05-02',
+    title: { en: 'Easter (Fasika) — {percent}% off', am: 'የፋሲካ በዓል — {percent}% ቅናሽ' },
+    text: {
+      en: 'Celebrate Fasika in Habesha clothes made to your measurements.',
+      am: 'ፋሲካን በልክዎ በተሰፋ የሀበሻ ልብስ ያክብሩ።',
     },
   },
 ];
