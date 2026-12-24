@@ -461,17 +461,21 @@ function padWall() { pad.wall = wall(padWall) || null; }
 function inkColour(c, again) {
   if (tool.mode !== 'shape') { Object.assign(tool, { colour: c, erase: false }); return; }
   tool.cloth = c;
-  if (again || pickLast('shape')) pad.change({ colour: c }, again);
+  if (again || pickLastShape()) pad.change({ colour: c }, again);
 }
 
-// When nothing is picked, a new pattern or colour goes to the piece the client touched last. So a tap always does something.
-const last = { shape: null, tilet: null };
-function pickLast(kind) {
+// When nothing is picked, a new colour goes to the shape the client touched last. So a tap always does something.
+let lastShape = null;
+function pickLastShape() {
   if (pad.picked) return pad.picked;
-  const all = pad.strokes.filter((s) => s.stamp === kind), s = all.includes(last[kind]) ? last[kind] : all.at(-1);
+  const all = pad.strokes.filter((s) => s.stamp === 'shape'), s = all.includes(lastShape) ? lastShape : all.at(-1);
   if (s) pad.pick(s);
   return s;
 }
+
+const hasGroup = (items, g) => items.some((s) => s.stamp === 'shape' && shapeOf(s.id).group === g);
+// Only a top on the mannequin, such as a T-shirt: its lower edge is the hem.
+const topOnly = (items) => isBlank() && hasGroup(items, 'top') && !hasGroup(items, 'skirt');
 
 // Where a tilet goes. It follows the shapes the client has chosen. On a photo it is a first guess, ready to be moved.
 function spotFor(place, items) {
@@ -484,8 +488,10 @@ function spotFor(place, items) {
       const [l, r, curve, taper] = skirt.o.hem, h = 70;
       return { ...on(skirt, 450, skirt.o.box[3] - h / 2 - curve / 2 - 4), w: (r - l) * skirt.kx, h, curve, taper };
     }
+    if (topOnly(items)) return { x: 450, y: 452, w: 184, h: 36, curve: 10 };
     return free ? { x: 450, y: 684, w: 232, h: 44, curve: 6 } : { x: 450, y: 1000, w: ['suits', 'trousers'].includes(design().cat) ? 250 : 440, h: 70, curve: 16 };
   }
+  if (place === 'waist' && topOnly(items)) return { x: 450, y: 408, w: 188, h: 34, curve: 8 };
   if (place === 'waist') return top || skirt || free ? { x: 450, y: 460, w: 184, h: 38, curve: 10 } : { x: 450, y: 420, w: 210, h: 40, curve: 8 };
   if (place === 'chest') return { x: 450, y: 345, w: 192, h: 46, curve: 6 };
   if (place === 'cuffs') {
@@ -515,33 +521,44 @@ function useShape(id) {
   if (old?.id === id) { pad.pick(old); return; }
   const more = o.flat || o.group === 'extra' ? list.filter((s) => s.id === id).length * 24 : 0; // not exactly over the last one
   const s = { stamp: 'shape', level: o.level, id, colour: old ? old.colour : tool.cloth, x: (l + r) / 2 + more, y: (a + b) / 2 + more, w: r - l, h: b - a, angle: 0, pair: false };
+  // A new skirt must not take the tilets from the lower edge of the top. They stay on the top.
+  if (o.group === 'skirt' && topOnly(list)) {
+    const waist = list.some((x) => x.stamp === 'tilet' && x.place === 'waist');
+    list = list.map((x) => (x.stamp === 'tilet' && ['hem', 'waist'].includes(x.place) ? { ...x, auto: false, place: x.place === 'hem' && waist ? null : 'waist' } : x));
+  }
   list = old ? list.map((x) => (x === old ? s : x)) : withStamp(list, s);
   // Tilets the client has not moved go to the edge of the new shape.
   list = list.map((x) => (x.stamp === 'tilet' && x.auto ? { ...tiletStamp(x.id, x.place, list, x.trim) } : x));
   pad.commit(list, s);
 }
 
+// A picked tilet gets the new pattern. When no tilet is picked, the pattern is added as a new tilet.
 function useTilet(id) {
   tool.tilet = id;
-  const s = pickLast('tilet'), list = pad.strokes;
+  const s = pad.picked, list = pad.strokes;
   if (s) {
     const same = !tiletOf(id).one && !tiletOf(s.id).one;
     const n = same ? { ...s, id } : { ...tiletStamp(id, s.place || 'chest', list, s.trim), ...(s.auto ? {} : { x: s.x, y: s.y, auto: false, place: s.place, pair: s.pair }) };
     pad.commit(list.map((x) => (x === s ? n : x)), n);
-  } else usePlace(tiletOf(id).one ? 'chest' : 'hem');
+  } else addTilet();
 }
 
 // One more tilet, in the next empty place. When every place is used, it goes on the middle of the picture.
 function addTilet() {
+  likePicked();
   const list = pad.strokes, used = list.filter((s) => s.stamp === 'tilet').map((s) => s.place);
-  const free = (tiletOf(tool.tilet).one ? ['chest'] : ['hem', 'chest', 'waist', 'cuffs', 'neck']).find((p) => !used.includes(p));
+  const free = (tiletOf(tool.tilet).one ? ['chest'] : topOnly(list) ? ['chest', 'hem', 'neck', 'cuffs', 'waist'] : ['hem', 'chest', 'waist', 'cuffs', 'neck']).find((p) => !used.includes(p));
   if (free) { usePlace(free); return; }
   const more = list.filter((s) => s.stamp === 'tilet' && !s.place).length % 8 * 40;
   const s = { ...tiletStamp(tool.tilet, 'chest', list), place: null, auto: false, y: 560 + more };
   pad.commit(withStamp(list, s), s);
 }
 
+// A new tilet starts with the pattern and threads of the picked one.
+function likePicked() { if (pad.picked) Object.assign(tool, { tilet: pad.picked.id, trim: pad.picked.trim }); }
+
 function usePlace(place) {
+  likePicked();
   const list = pad.strokes, old = list.find((s) => s.stamp === 'tilet' && s.place === place);
   if (old) { pad.pick(old); return; }
   const s = tiletStamp(tool.tilet, place, list);
@@ -561,7 +578,7 @@ function designLines() {
 }
 
 function syncPad() {
-  if (pad.picked) last[pad.picked.stamp] = pad.picked;
+  if (pad.picked?.stamp === 'shape') lastShape = pad.picked;
   $('#padUndo').disabled = !pad.canUndo;
   $('#padClear').disabled = !pad.strokes.length;
   $('#padRedo').disabled = !pad.canRedo;
@@ -604,10 +621,12 @@ function renderPanel() {
       <div class="pad__row pad__row--low">${s ? twoSides + all + remove : `<span class="pad__hint">${t(used.length ? 'd.tapHint' : 'd.shapeHint')}</span>`}</div>`;
   } else if (m === 'tilet') {
     const has = pad.strokes.filter((x) => x.stamp === 'tilet'), id = s ? s.id : tool.tilet;
-    el.innerHTML = `<div class="pad__scroll" data-keep="tilets">${TILETS.map((p) => `<button type="button" class="tile tile--tilet ${id === p.id ? 'is-on' : ''}" data-tilet="${p.id}">${tiletThumb(p)}<span>${esc(L(p.name))}</span></button>`).join('')}</div>
+    const now = !has.length ? t('d.tiletHint') : !s ? t('d.tiletMore') : `${t('d.tiletNow')}${s.place ? ': ' + t('pl.' + s.place) : ''}`;
+    el.innerHTML = `<div class="pad__row pad__now"><span class="pad__hint" aria-live="polite">${now}</span>${s ? `<button type="button" class="size size--add" data-addtilet="1">${t('d.addTilet')}</button>` : ''}</div>
+      <div class="pad__scroll" data-keep="tilets">${TILETS.map((p) => `<button type="button" class="tile tile--tilet ${id === p.id ? 'is-on' : ''}" data-tilet="${p.id}">${tiletThumb(p)}<span>${esc(L(p.name))}</span></button>`).join('')}</div>
       <div class="pad__scroll" data-keep="threads">${TRIMS.map((x) => `<button type="button" class="threads ${(s ? s.trim : tool.trim) === x.id ? 'is-on' : ''}" data-threads="${x.id}" title="${esc(L(x.name))}" aria-label="${esc(L(x.name))}">${x.colours.map((c) => `<i style="background:${c}"></i>`).join('')}</button>`).join('')}</div>
       <div class="pad__scroll" data-keep="spots">${SPOTS.map((p) => { const on = has.some((x) => x.place === p); return pickButton(on, `data-spot="${p}"`, (on ? '' : '+ ') + t('pl.' + p)); }).join('')}</div>
-      <div class="pad__row pad__row--low">${s ? `${tiletOf(s.id).one ? '' : `<label class="curve"><span>${t('d.curve')}</span><input type="range" id="padCurve" min="-120" max="120" step="2" value="${Math.round(s.curve || 0)}"></label>`}${twoSides}${remove}` : has.length ? '' : `<span class="pad__hint">${t('d.tiletHint')}</span>`}${has.length ? `<button type="button" class="size size--add" data-addtilet="1">${t('d.addTilet')}</button>` : ''}</div>`;
+      <div class="pad__row pad__row--low">${s ? `${tiletOf(s.id).one ? '' : `<label class="curve"><span>${t('d.curve')}</span><input type="range" id="padCurve" min="-120" max="120" step="2" value="${Math.round(s.curve || 0)}"></label>`}${twoSides}${remove}` : ''}</div>`;
   } else el.innerHTML = `<p class="pad__hint">${t(isBlank() ? 'd.cutHintBlank' : 'd.cutHint')}</p>`;
   for (const [k, x] of at) { const row = el.querySelector(`[data-keep="${k}"]`); if (row) row.scrollLeft = x; }
 }
@@ -727,7 +746,7 @@ document.addEventListener('click', async (e) => {
   else if (ds.tilet) useTilet(ds.tilet);
   else if (ds.spot) usePlace(ds.spot);
   else if (ds.addtilet) addTilet();
-  else if (ds.threads) { tool.trim = ds.threads; if (pickLast('tilet')) pad.change({ colours: threads(), trim: tool.trim }); else renderPad(); }
+  else if (ds.threads) { tool.trim = ds.threads; if (pad.picked) pad.change({ colours: threads(), trim: tool.trim }); else renderPad(); }
   else if (ds.pair) {
     const s = pad.picked, near = Math.abs(s.x - 450) < 60 && !s.pair; // in the middle the two would cover each other
     pad.change({ pair: !s.pair, auto: false, ...(near ? { x: 280 } : {}) });
