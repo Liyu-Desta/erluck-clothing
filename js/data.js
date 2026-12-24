@@ -40,11 +40,12 @@ export const OFFERS = [
     id: 'genna',
     percent: 20,
     categories: ['christmas'],
+    orderBy: '2026-12-31',
     ends: '2027-01-07',
     title: { en: 'Christmas looks — {percent}% off', am: 'የገና አልባሳት — {percent}% ቅናሽ' },
     text: {
-      en: 'Choose your Christmas look and we will make it to your measurements. Order before Genna on 7 January.',
-      am: 'የገና ልብስዎን ይምረጡ፤ በልክዎ እንሰፋዋለን። ከገና በፊት ይዘዙ።',
+      en: 'Choose your Christmas look and we will make it to your measurements.',
+      am: 'የገና ልብስዎን ይምረጡ፤ በልክዎ እንሰፋዋለን።',
     },
   },
   {
